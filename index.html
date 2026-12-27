@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <base target="_self">
+  <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GeoTransform</title>
@@ -197,45 +197,6 @@
   </style>
 </head>
 <body>
-  <!-- Jembatan tersembunyi ke Google Apps Script; komunikasi memakai postMessage, bukan CORS. -->
-  <iframe id="gtBackendBridge" title="GeoTransform backend" aria-hidden="true" tabindex="-1"
-    src="https://script.google.com/macros/s/AKfycbynyWN74BlgBX-GJXBLwvAHOfYKplik4Xi-_kACXMdd4T2E69VKCzATpqSS1saTZDCj/exec?bridge=1"
-    style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-10px;top:-10px"></iframe>
-  <script>
-  (function(){
-    const frame=document.getElementById('gtBackendBridge');
-    let ready=false, sequence=0;
-    const pending=new Map(), queue=[];
-    function transmit(item){ frame.contentWindow.postMessage({type:'GT_RPC',id:item.id,method:item.method,args:item.args},'*'); }
-    function invoke(method,args,success,failure){
-      const item={id:'gt-'+Date.now()+'-'+(++sequence),method,args,success,failure};
-      pending.set(item.id,item);
-      if(ready) transmit(item); else queue.push(item);
-    }
-    window.addEventListener('message',function(event){
-      if(event.source!==frame.contentWindow) return;
-      if(event.data && event.data.type==='GT_BRIDGE_READY'){
-        ready=true; while(queue.length) transmit(queue.shift()); return;
-      }
-      const msg=event.data||{}; if(msg.type!=='GT_RPC_RESULT') return;
-      const item=pending.get(msg.id); if(!item) return; pending.delete(msg.id);
-      if(msg.ok){ if(typeof item.success==='function') item.success(msg.value); }
-      else if(typeof item.failure==='function') item.failure({message:msg.error||'Permintaan ke server gagal.'});
-      else console.error('GeoTransform backend:',msg.error);
-    });
-    function runner(success,failure){
-      return new Proxy({}, {get:function(_,method){
-        if(method==='withSuccessHandler') return fn=>runner(fn,failure);
-        if(method==='withFailureHandler') return fn=>runner(success,fn);
-        if(method==='withUserObject') return ()=>runner(success,failure);
-        return function(){ invoke(String(method),Array.from(arguments),success,failure); };
-      }});
-    }
-    window.google=window.google||{};
-    window.google.script={run:runner(null,null)};
-    window.GT_BRIDGE_STATUS=()=>({ready:ready,pending:pending.size});
-  })();
-  </script>
 
   <!-- LOGIN -->
   <section id="loginPage" class="login-page">
@@ -600,6 +561,113 @@
   </section>
 
   <script>
+    /* =========================================================
+       GEOTRANSFORM API BRIDGE
+       Mempertahankan pola google.script.run pada frontend lama,
+       tetapi meneruskan panggilan melalui iframe Bridge Apps Script.
+       ========================================================= */
+    (function installGeoTransformBridge() {
+      'use strict';
+      const GT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbynyWN74BlgBX-GJXBLwvAHOfYKplik4Xi-_kACXMdd4T2E69VKCzATpqSS1saTZDCj/exec';
+      const GT_BRIDGE_URL = GT_WEB_APP_URL + '?bridge=1';
+      const pending = new Map();
+      let bridgeReady = false;
+      let nextId = 0;
+      let bridgeFrame;
+      const queued = [];
+
+      function flushQueue() {
+        if (!bridgeReady || !bridgeFrame || !bridgeFrame.contentWindow) return;
+        while (queued.length) {
+          const item = queued.shift();
+          bridgeFrame.contentWindow.postMessage(item.message, '*');
+        }
+      }
+
+      function failAll(message) {
+        pending.forEach((entry) => {
+          clearTimeout(entry.timer);
+          if (typeof entry.failure === 'function') entry.failure(new Error(message));
+        });
+        pending.clear();
+      }
+
+      window.addEventListener('message', function(event) {
+        if (!bridgeFrame || event.source !== bridgeFrame.contentWindow) return;
+        const data = event.data || {};
+        if (data.type === 'GT_BRIDGE_READY') {
+          bridgeReady = true;
+          flushQueue();
+          return;
+        }
+        if (data.type !== 'GT_RPC_RESULT' || !data.id) return;
+        const entry = pending.get(data.id);
+        if (!entry) return;
+        pending.delete(data.id);
+        clearTimeout(entry.timer);
+        if (data.ok) {
+          if (typeof entry.success === 'function') entry.success(data.value);
+        } else if (typeof entry.failure === 'function') {
+          entry.failure(new Error(data.error || 'Kesalahan pada server GeoTransform.'));
+        }
+      });
+
+      bridgeFrame = document.createElement('iframe');
+      bridgeFrame.id = 'geoTransformApiBridge';
+      bridgeFrame.title = 'GeoTransform API';
+      bridgeFrame.setAttribute('aria-hidden', 'true');
+      bridgeFrame.tabIndex = -1;
+      bridgeFrame.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;bottom:0;border:0;opacity:0;pointer-events:none;';
+      bridgeFrame.src = GT_BRIDGE_URL;
+      bridgeFrame.addEventListener('error', function() {
+        failAll('Koneksi ke server GeoTransform gagal dimuat. Periksa deployment Apps Script dan file Bridge.html.');
+      });
+      document.documentElement.appendChild(bridgeFrame);
+
+      const runner = {
+        _success: null,
+        _failure: null,
+        withSuccessHandler: function(fn) { this._success = fn; return this; },
+        withFailureHandler: function(fn) { this._failure = fn; return this; }
+      };
+
+      const runProxy = new Proxy(runner, {
+        get(target, property) {
+          if (property in target) return target[property];
+          if (typeof property !== 'string' || property.startsWith('_')) return undefined;
+          return function(...args) {
+            const id = 'gt-' + Date.now() + '-' + (++nextId);
+            const success = target._success;
+            const failure = target._failure;
+            // Handler hanya berlaku untuk satu pemanggilan, seperti google.script.run.
+            target._success = null;
+            target._failure = null;
+            const message = {type:'GT_RPC', id:id, method:property, args:args};
+            const timer = setTimeout(function() {
+              pending.delete(id);
+              if (typeof failure === 'function') failure(new Error('Server GeoTransform belum merespons dalam 45 detik. Periksa koneksi dan deployment Apps Script.'));
+            }, 45000);
+            pending.set(id, {success:success, failure:failure, timer:timer});
+            if (bridgeReady && bridgeFrame.contentWindow) {
+              bridgeFrame.contentWindow.postMessage(message, '*');
+            } else {
+              queued.push({message:message});
+            }
+          };
+        }
+      });
+
+      window.google = window.google || {};
+      window.google.script = window.google.script || {};
+      window.google.script.run = runProxy;
+
+      // Jika bridge belum siap setelah 20 detik, beri pesan yang dapat ditindaklanjuti.
+      setTimeout(function() {
+        if (!bridgeReady) {
+          console.error('GeoTransform Bridge belum siap. Pastikan Bridge.html sudah dibuat di Apps Script dan deployment telah diperbarui.');
+        }
+      }, 20000);
+    })();
     const STORAGE_KEY = 'geotransform_session_v1';
     const TEACHER_ROLES = ['guru','admin','administrator'];
     let sessionToken = null;
