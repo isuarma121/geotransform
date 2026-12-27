@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_self">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GeoTransform</title>
+  <style>
+    :root { --blue:#1768aa; --dark:#104d83; --light:#eaf3ff; --green:#16834a; --text:#183153; --muted:#64748b; --border:#e2e8f0; --bg:#f3f7fc; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Arial,sans-serif; background:var(--bg); color:var(--text); }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .hidden { display:none!important; }
+    .login-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .login-card { width:100%; max-width:430px; background:white; border-radius:20px; padding:30px; box-shadow:0 12px 35px rgba(20,60,100,.10); }
+    .logo { width:58px; height:58px; border-radius:17px; display:flex; align-items:center; justify-content:center; background:var(--blue); color:white; font-size:28px; font-weight:bold; margin-bottom:20px; }
+    h1 { margin:0; font-size:27px; color:var(--dark); }
+    h2 { margin:0 0 8px; font-size:22px; }
+    h3 { margin:0 0 9px; font-size:17px; }
+    .subtitle { color:var(--muted); line-height:1.55; margin:8px 0 25px; font-size:14px; }
+    label { display:block; margin:15px 0 7px; font-size:13px; font-weight:bold; }
+    input { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:13px; outline:none; background:white; color:var(--text); }
+    input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(23,104,170,.10); }
+    .btn { display:inline-block; border:0; border-radius:9px; padding:12px 16px; font-weight:bold; text-decoration:none; }
+    .btn-primary { background:var(--blue); color:white; }
+    .btn-primary:hover { background:var(--dark); }
+    .btn-light { background:var(--light); color:var(--dark); }
+    .btn-danger { background:#fff0f0; color:#b42318; }
+    .btn-full { width:100%; margin-top:22px; }
+    .btn-small { padding:8px 11px; font-size:12px; }
+    .btn:disabled { opacity:.55; cursor:wait; }
+    .message { display:none; margin-top:14px; border-radius:9px; padding:12px; font-size:13px; line-height:1.5; }
+    .message.error { display:block; background:#fff0f0; color:#a52b2b; }
+    .message.success { display:block; background:#e8f8ef; color:#17683b; }
+    .login-footer { text-align:center; color:#94a3b8; font-size:12px; margin-top:25px; line-height:1.6; }
+    .topbar { background:white; border-bottom:1px solid var(--border); padding:13px 24px; display:flex; justify-content:space-between; align-items:center; gap:15px; position:sticky; top:0; z-index:10; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:bold; color:var(--dark); font-size:19px; }
+    .brand-logo { width:38px; height:38px; border-radius:11px; background:var(--blue); color:white; display:flex; align-items:center; justify-content:center; }
+    .top-user { display:flex; align-items:center; gap:10px; font-size:13px; }
+    .role-tag { display:inline-block; border-radius:30px; background:var(--light); color:var(--dark); padding:6px 11px; font-size:11px; font-weight:bold; }
+    .main { max-width:1120px; margin:auto; padding:27px 22px 50px; }
+    .welcome { background:linear-gradient(120deg,#155b96,#2784c6); color:white; border-radius:17px; padding:28px; margin-bottom:22px; }
+    .welcome h2 { font-size:24px; }
+    .welcome p { margin:8px 0 0; opacity:.92; line-height:1.55; font-size:14px; }
+    .section-heading { margin:28px 0 14px; }
+    .section-heading p { color:var(--muted); margin:5px 0 0; font-size:13px; }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0; }
+    .stat-card,.panel { background:white; border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .stat-label { color:var(--muted); font-size:12px; }
+    .stat-number { font-size:27px; font-weight:bold; color:var(--blue); margin-top:8px; }
+    .muted { color:var(--muted); font-size:13px; }
+    .material-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .material-card { background:white; border:1px solid var(--border); border-radius:15px; padding:20px; transition:.18s; }
+    .material-card:hover { border-color:#9bc4e8; box-shadow:0 7px 20px rgba(20,60,100,.07); transform:translateY(-2px); }
+    .material-number { width:39px; height:39px; background:var(--light); color:var(--blue); display:flex; align-items:center; justify-content:center; border-radius:11px; font-weight:bold; margin-bottom:14px; }
+    .material-card p { color:var(--muted); line-height:1.5; font-size:13px; min-height:38px; }
+    .material-card button { margin-top:8px; }
+    .panel { margin-top:18px; }
+    .panel-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:15px; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; min-width:500px; }
+    th,td { padding:12px 10px; border-bottom:1px solid var(--border); text-align:left; }
+    th { background:#f8fafc; color:#475569; font-size:12px; }
+    .active-label { color:var(--green); font-weight:bold; }
+    .inactive-label { color:#b42318; font-weight:bold; }
+    .empty { padding:22px; text-align:center; color:var(--muted); font-size:13px; }
+    .detail-panel { background:white; border:1px solid var(--border); border-radius:15px; padding:23px; margin-top:20px; }
+    .detail-content { line-height:1.7; color:#334155; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .detail-section { border-top:1px solid var(--border); padding-top:16px; margin-top:16px; }
+    .detail-section h3 { color:var(--dark); }
+    .detail-actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:20px; }
+    .video-frame { width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#111; }
+    .lab-frame { width:100%; height:85vh; border:1px solid var(--border); border-radius:12px; margin-top:12px; background:white; }
+    .footer { text-align:center; color:#94a3b8; font-size:12px; padding:24px 10px; }
+
+    .assessment-panel { background:#fff; border:1px solid var(--border); border-radius:15px; padding:20px; margin:20px 0; }
+    .assessment-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+    .assessment-status { display:inline-block; padding:6px 10px; border-radius:20px; background:#eaf3ff; color:#104d83; font-size:11px; font-weight:bold; }
+    .assessment-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+    .assessment-question { padding:15px 0; border-top:1px solid var(--border); }
+    .assessment-question p { font-size:14px; line-height:1.6; font-weight:bold; margin:0 0 10px; }
+    .answer-option { display:flex; align-items:flex-start; gap:9px; padding:9px 10px; margin:6px 0; border:1px solid var(--border); border-radius:9px; cursor:pointer; font-size:13px; line-height:1.45; }
+    .answer-option input { width:auto; margin:2px 0 0; }
+    .assessment-result { padding:14px; border-radius:10px; background:#eef8f1; margin-top:14px; line-height:1.6; }
+    .topic-progress { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+    .topic-progress-card { border:1px solid var(--border); border-radius:10px; padding:12px; }
+    .progress-track { height:8px; border-radius:8px; background:#e8eef5; overflow:hidden; margin-top:8px; }
+    .progress-fill { height:100%; background:#1768aa; }
+    @media(max-width:520px) { .assessment-panel { padding:15px; } .topic-progress { grid-template-columns:1fr; } }
+
+
+    .recommendation-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; margin-top:14px; }
+    .recommendation-card { border:1px solid var(--border); border-radius:12px; padding:14px; background:#fff; }
+    .recommendation-card h4 { margin:0 0 7px; color:var(--dark); font-size:14px; }
+    .recommendation-card p { margin:7px 0; color:var(--muted); font-size:12px; line-height:1.55; }
+    .recommendation-card .rec-stage { display:inline-block; border-radius:20px; background:#eaf3ff; color:#104d83; padding:5px 8px; font-size:10px; font-weight:bold; }
+    .reflection-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+    .reflection-form .wide { grid-column:1/-1; }
+    .reflection-form textarea,.reflection-form select { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:11px; font:inherit; color:var(--text); background:#fff; }
+    .reflection-form textarea { min-height:76px; resize:vertical; }
+    .reflection-form select { min-height:42px; }
+    .reflection-note { padding:12px; border-radius:10px; background:#f1f7fd; color:#385674; font-size:12px; line-height:1.5; }
+    .reflection-table td { vertical-align:top; white-space:normal; min-width:120px; }
+    @media(max-width:650px) { .recommendation-grid,.reflection-form { grid-template-columns:1fr; } .reflection-form .wide { grid-column:auto; } }
+
+    /* GEOBOT: panel fleksibel agar area percakapan dapat di-scroll pada desktop dan HP */
+    .geobot-panel {
+      position:fixed; right:24px; bottom:92px; z-index:1000;
+      width:min(440px,calc(100vw - 32px));
+      height:min(690px,78dvh); max-height:calc(100dvh - 120px);
+      min-height:0; display:flex; flex-direction:column;
+      background:#fff; border:1px solid var(--border); border-radius:17px;
+      padding:16px; margin:0; overflow:hidden;
+      box-shadow:0 18px 55px rgba(15,45,75,.24);
+    }
+    .geobot-panel.hidden { display:none!important; }
+    .geobot-window-actions { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+    .geobot-window-actions button { border:0; border-radius:8px; width:30px; height:30px; background:#eef4fa; color:#24435f; font-size:18px; cursor:pointer; }
+    .geobot-launcher { position:fixed; right:24px; bottom:22px; z-index:999; width:62px; height:62px; border:0; border-radius:50%; background:#1768aa; color:#fff; box-shadow:0 8px 24px rgba(23,104,170,.35); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:29px; }
+    .geobot-launcher:hover { background:#104d83; transform:translateY(-2px); }
+    .geobot-launcher.hidden { display:none!important; }
+    .geobot-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; flex:0 0 auto; }
+    .geobot-note { font-size:11px; flex:0 0 auto; }
+    .geobot-tools { flex:0 0 auto; }
+    .geobot-chat {
+      flex:1 1 0%; min-height:0; height:auto; max-height:none;
+      overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain;
+      -webkit-overflow-scrolling:touch; touch-action:pan-y;
+      background:#f7faff; border:1px solid var(--border); border-radius:12px;
+      padding:13px; margin-top:12px; scrollbar-gutter:stable;
+    }
+    .geobot-compose { flex:0 0 auto; }
+    .geobot-compose textarea { min-height:48px; max-height:110px; }
+    .geobot-msg { max-width:88%; padding:11px 13px; border-radius:13px; margin:9px 0; font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .geobot-msg.user { background:#1768aa; color:white; margin-left:auto; border-bottom-right-radius:4px; }
+    .geobot-msg.bot { background:white; border:1px solid var(--border); color:#243b53; margin-right:auto; border-bottom-left-radius:4px; }
+    .geobot-msg small { display:block; opacity:.7; font-size:10px; margin-bottom:4px; }
+    .geobot-compose { display:grid; grid-template-columns:1fr auto; gap:9px; margin-top:12px; align-items:end; }
+    .geobot-compose textarea { width:100%; min-height:58px; max-height:140px; resize:vertical; border:1px solid #cbd5e1; border-radius:10px; padding:12px; font:inherit; font-size:13px; }
+    .geobot-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+    .geobot-tools select { border:1px solid #cbd5e1; border-radius:8px; padding:9px; background:white; color:var(--text); }
+    .geobot-note { background:#eef6ff; color:#365b7d; border-radius:9px; padding:10px 12px; font-size:12px; line-height:1.5; margin-top:10px; }
+    .geobot-typing { color:var(--muted); font-size:12px; padding:8px; }
+    .geobot-teacher-table { min-width:850px; }
+    @media(max-width:520px) {
+      .geobot-panel {
+        right:10px; bottom:82px; width:calc(100vw - 20px);
+        height:min(78dvh,680px); max-height:calc(100dvh - 100px);
+        min-height:0; padding:12px; border-radius:15px;
+      }
+      .geobot-head { gap:8px; }
+      .geobot-chat {
+        flex:1 1 0%; min-height:0; height:auto; max-height:none;
+        margin-top:9px; padding:10px;
+        overflow-y:auto; -webkit-overflow-scrolling:touch;
+        overscroll-behavior-y:contain; touch-action:pan-y;
+      }
+      .geobot-compose { grid-template-columns:minmax(0,1fr) auto; gap:7px; margin-top:9px; }
+      .geobot-compose textarea { min-height:46px; max-height:96px; resize:none; }
+      .geobot-compose button { width:auto; padding:11px 13px; }
+      .geobot-launcher { right:16px; bottom:14px; width:58px; height:58px; }
+    }
+    @media(max-height:620px) and (max-width:520px) {
+      .geobot-panel { bottom:70px; height:calc(100dvh - 84px); max-height:calc(100dvh - 84px); }
+      .geobot-note { padding:7px 9px; margin-top:6px; }
+      .geobot-tools { gap:5px; margin-top:6px; }
+      .geobot-tools button,.geobot-tools select { padding:6px 8px; }
+    }
+    .analytics-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0; }
+    .analytics-table { min-width:760px; }
+    .action-stack { display:flex; flex-wrap:wrap; gap:6px; }
+    .btn-warning { background:#fff4df; color:#925b00; }
+    .reset-note { background:#fff8e8; border:1px solid #f2dfb4; color:#805b13; border-radius:10px; padding:12px; font-size:12px; line-height:1.55; }
+    @media(max-width:760px) { .stats,.analytics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .material-grid { grid-template-columns:1fr; } }
+    @media(max-width:520px) {
+      .topbar { padding:11px 13px; } .brand { font-size:16px; } .top-user { gap:7px; } .top-user .user-name { display:none; }
+      .main { padding:20px 14px 40px; } .welcome { padding:22px; } .welcome h2 { font-size:21px; }
+      .stats { gap:9px; } .stat-card { padding:14px; } .stat-number { font-size:23px; }
+      .form-grid { grid-template-columns:1fr; } .login-card { padding:24px; }
+    }
+
+    .student-feedback-list{display:grid;gap:12px;margin-top:14px}.feedback-card{border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff}.feedback-card h4{margin:0 0 8px;color:var(--dark)}.feedback-card p{white-space:pre-wrap;line-height:1.5;margin:7px 0;font-size:13px}.feedback-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold;background:#fff4df;color:#925b00}.feedback-status.done{background:#e8f8ef;color:#17683b}.gamification-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.game-stat{background:#f1f7fd;border:1px solid var(--border);border-radius:12px;padding:14px}.game-stat strong{display:block;font-size:23px;color:var(--blue);margin-top:4px}.badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}.game-badge{border:1px solid var(--border);border-radius:12px;padding:12px;background:#fff}.game-badge .badge-icon{font-size:25px}.game-badge strong{display:block;margin:5px 0;font-size:13px}.game-badge small{color:var(--muted);line-height:1.4}.game-progress{height:9px;background:#e6edf5;border-radius:20px;overflow:hidden;margin-top:8px}.game-progress span{display:block;height:100%;background:#16834a;border-radius:20px}@media(max-width:650px){.gamification-summary{grid-template-columns:1fr 1fr}.gamification-summary .game-stat:last-child{grid-column:1/-1}}
+
+
+    .topic-progress-list{display:grid;gap:12px;margin-top:12px}
+    .topic-progress-item{border:1px solid var(--border);border-radius:12px;background:#fff;padding:13px}
+    .topic-progress-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .topic-progress-top strong{color:var(--dark)}
+    .topic-progress-meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}
+    .topic-track{height:9px;background:#e8eef5;border-radius:20px;overflow:hidden;margin-top:8px}
+    .topic-track span{height:100%;display:block;background:var(--blue);border-radius:20px}
+    .progress-extra{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+    @media(max-width:650px){.topic-progress-item{padding:11px}.topic-progress-meta{gap:7px}}
+
+  </style>
+</head>
+<body>
+  <!-- Jembatan tersembunyi ke Google Apps Script; komunikasi memakai postMessage, bukan CORS. -->
+  <iframe id="gtBackendBridge" title="GeoTransform backend" aria-hidden="true" tabindex="-1"
+    src="https://script.google.com/macros/s/AKfycbynyWN74BlgBX-GJXBLwvAHOfYKplik4Xi-_kACXMdd4T2E69VKCzATpqSS1saTZDCj/exec?bridge=1"
+    style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-10px;top:-10px"></iframe>
+  <script>
+  (function(){
+    const frame=document.getElementById('gtBackendBridge');
+    let ready=false, sequence=0;
+    const pending=new Map(), queue=[];
+    function transmit(item){ frame.contentWindow.postMessage({type:'GT_RPC',id:item.id,method:item.method,args:item.args},'*'); }
+    function invoke(method,args,success,failure){
+      const item={id:'gt-'+Date.now()+'-'+(++sequence),method,args,success,failure};
+      pending.set(item.id,item);
+      if(ready) transmit(item); else queue.push(item);
+    }
+    window.addEventListener('message',function(event){
+      if(event.source!==frame.contentWindow) return;
+      if(event.data && event.data.type==='GT_BRIDGE_READY'){
+        ready=true; while(queue.length) transmit(queue.shift()); return;
+      }
+      const msg=event.data||{}; if(msg.type!=='GT_RPC_RESULT') return;
+      const item=pending.get(msg.id); if(!item) return; pending.delete(msg.id);
+      if(msg.ok){ if(typeof item.success==='function') item.success(msg.value); }
+      else if(typeof item.failure==='function') item.failure({message:msg.error||'Permintaan ke server gagal.'});
+      else console.error('GeoTransform backend:',msg.error);
+    });
+    function runner(success,failure){
+      return new Proxy({}, {get:function(_,method){
+        if(method==='withSuccessHandler') return fn=>runner(fn,failure);
+        if(method==='withFailureHandler') return fn=>runner(success,fn);
+        if(method==='withUserObject') return ()=>runner(success,failure);
+        return function(){ invoke(String(method),Array.from(arguments),success,failure); };
+      }});
+    }
+    window.google=window.google||{};
+    window.google.script={run:runner(null,null)};
+    window.GT_BRIDGE_STATUS=()=>({ready:ready,pending:pending.size});
+  })();
+  </script>
+
+  <!-- LOGIN -->
+  <section id="loginPage" class="login-page">
+    <div class="login-card">
+      <div class="logo">G</div>
+      <h1>GeoTransform</h1>
+      <p class="subtitle">Ekosistem Pembelajaran Adaptif Matematika<br>Transformasi Geometri — Kelas IX</p>
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" type="text" autocomplete="username" placeholder="Masukkan username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+        <button id="loginButton" class="btn btn-primary btn-full" type="submit">Masuk ke GeoTransform</button>
+      </form>
+      <div id="loginMessage" class="message"></div>
+      <div class="login-footer">GeoTransform Version 2.12.0<br>Pembelajaran Matematika Kelas IX</div>
+    </div>
+  </section>
+
+  <!-- APLIKASI -->
+  <section id="appPage" class="hidden">
+    <header class="topbar">
+      <div class="brand"><div class="brand-logo">G</div>GeoTransform</div>
+      <div class="top-user">
+        <span class="user-name" id="topName"></span>
+        <span class="role-tag" id="topRole"></span>
+        <button class="btn btn-danger btn-small" onclick="logoutUser()">Keluar</button>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <!-- DASHBOARD GURU -->
+      <section id="teacherDashboard" class="hidden">
+        <div class="welcome">
+          <h2 id="teacherGreeting">Selamat datang, Guru!</h2>
+          <p>Pusat pengelolaan pembelajaran Transformasi Geometri. Pantau akun murid dan kesiapan materi GeoTransform.</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">Akun murid aktif</div><div class="stat-number" id="totalStudents">0</div></div>
+          <div class="stat-card"><div class="stat-label">Jumlah materi</div><div class="stat-number" id="totalMaterials">0</div></div>
+          <div class="stat-card"><div class="stat-label">Materi dipublikasikan</div><div class="stat-number" id="publishedMaterials">0</div></div>
+          <div class="stat-card"><div class="stat-label">Catatan progres</div><div class="stat-number" id="totalProgress">0</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h3>Buat Akun Murid</h3><div class="muted">Tambahkan akun baru ke database GeoTransform.</div></div>
+          </div>
+          <form id="studentForm">
+            <div class="form-grid">
+              <div>
+                <label for="studentUsername">Username murid</label>
+                <input id="studentUsername" required minlength="4" maxlength="30" placeholder="Contoh: 9a11">
+              </div>
+              <div>
+                <label for="studentName">Nama murid</label>
+                <input id="studentName" required placeholder="Nama panggilan atau kode murid">
+              </div>
+              <div>
+                <label for="studentPassword">Password awal</label>
+                <input id="studentPassword" type="password" required minlength="8" maxlength="128">
+              </div>
+              <div>
+                <label for="studentPasswordConfirm">Konfirmasi password</label>
+                <input id="studentPasswordConfirm" type="password" required minlength="8" maxlength="128">
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit" id="createStudentButton">+ Buat Akun Murid</button>
+          </form>
+          <div id="studentFormMessage" class="message"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h3>Daftar Akun Murid</h3><div class="muted">Kelola status akun murid.</div></div>
+            <button class="btn btn-light btn-small" onclick="loadStudents()">Muat ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>No.</th><th>Nama murid</th><th>Username</th><th>Status</th><th>Aksi</th></tr></thead>
+              <tbody id="studentTableBody"><tr><td colspan="5" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3>📊 Analitik Pembelajaran & Reset Progres</h3>
+              <div class="muted">Pantau asesmen dan latihan seluruh murid. Reset hanya menghapus data Jawaban dan Progres.</div>
+            </div>
+            <button class="btn btn-warning btn-small" type="button" id="resetAllProgressButton" onclick="resetAllProgress()">Reset seluruh progres</button>
+          </div>
+          <div class="reset-note">Perhatian: reset tidak menghapus akun, password, materi, maupun bank soal. Setelah reset, murid harus mengerjakan asesmen diagnostik kembali.</div>
+          <div class="analytics-grid">
+            <div class="stat-card"><div class="stat-label">Diagnostik selesai</div><div class="stat-number" id="analyticsDiagnosticDone">0</div></div>
+            <div class="stat-card"><div class="stat-label">Belum diagnostik</div><div class="stat-number" id="analyticsDiagnosticPending">0</div></div>
+            <div class="stat-card"><div class="stat-label">Sudah latihan</div><div class="stat-number" id="analyticsPracticeStudents">0</div></div>
+            <div class="stat-card"><div class="stat-label">Rata-rata diagnostik</div><div class="stat-number" id="analyticsAverageDiagnostic">—</div></div>
+          </div>
+          <div class="panel-header" style="margin-top:20px">
+            <h3>Ringkasan per Murid</h3>
+            <button class="btn btn-light btn-small" type="button" onclick="loadTeacherAnalytics()">Muat ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="analytics-table">
+              <thead><tr><th>No.</th><th>Nama</th><th>Username</th><th>Diagnostik</th><th>Nilai</th><th>Percobaan</th><th>Topik tuntas</th></tr></thead>
+              <tbody id="analyticsTableBody"><tr><td colspan="7" class="empty">Memuat analitik...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+
+        <div class="panel" id="classProgressPanel">
+          <div class="panel-header">
+            <div><h3>📈 Dashboard Perkembangan Belajar Kelas</h3><div class="muted">Ringkasan capaian kelas dan perkembangan setiap submateri berdasarkan data asesmen serta latihan.</div></div>
+            <button class="btn btn-light btn-small" type="button" onclick="loadClassProgressDashboard()">Perbarui</button>
+          </div>
+          <div class="analytics-grid">
+            <div class="stat-card"><div class="stat-label">Rata-rata diagnostik</div><div class="stat-number" id="classAverageDiagnostic">—</div></div>
+            <div class="stat-card"><div class="stat-label">Rata-rata latihan</div><div class="stat-number" id="classAveragePractice">—</div></div>
+            <div class="stat-card"><div class="stat-label">Murid mulai latihan</div><div class="stat-number" id="classPracticeStudents">0</div></div>
+            <div class="stat-card"><div class="stat-label">Diagnostik selesai</div><div class="stat-number" id="classDiagnosticDone">0</div></div>
+          </div>
+          <h3 style="margin-top:18px">Perkembangan per Submateri</h3>
+          <div id="classTopicProgress" class="topic-progress-list"><div class="empty">Memuat perkembangan kelas...</div></div>
+          <div class="panel-header" style="margin-top:20px"><h3>Perkembangan Individual Murid</h3></div>
+          <div class="table-wrap">
+            <table class="analytics-table">
+              <thead><tr><th>No.</th><th>Nama</th><th>Diagnostik</th><th>Nilai Diagnostik</th><th>Jawaban Latihan</th><th>Rata-rata Latihan</th><th>Topik Tuntas</th></tr></thead>
+              <tbody id="classStudentProgressRows"><tr><td colspan="7" class="empty">Memuat data murid...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+
+        <div class="panel" id="implementationReadinessPanel">
+          <div class="panel-header"><div><h3>🧪 Tahap 2.11 — Pengujian Sistem</h3><div class="muted">Pemeriksaan struktur, akun, bank soal, dan konsistensi referensi data.</div></div><button class="btn btn-primary btn-small" type="button" onclick="r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8()">Jalankan pemeriksaan</button></div>
+          <div class="analytics-grid">
+            <div class="stat-card"><div class="stat-label">Pemeriksaan lolos</div><div class="stat-number" id="systemCheckPassed">—</div></div>
+            <div class="stat-card"><div class="stat-label">Peringatan</div><div class="stat-number" id="systemCheckWarnings">—</div></div>
+            <div class="stat-card"><div class="stat-label">Masalah kritis</div><div class="stat-number" id="systemCheckErrors">—</div></div>
+          </div>
+          <div id="systemCheckResults" class="topic-progress-list"><div class="empty">Klik “Jalankan pemeriksaan” untuk memeriksa kesiapan teknis.</div></div>
+          <p class="muted" style="font-size:12px;margin-top:12px">Pemeriksaan otomatis tidak menggantikan uji alur nyata: login guru/murid, membuka materi, laboratorium transformasi, mengerjakan asesmen, mengirim refleksi, melihat umpan balik, serta memeriksa poin dan lencana.</p>
+        </div>
+
+        <div class="panel" id="implementationEvaluationPanel">
+          <div class="panel-header"><div><h3>📋 Tahap 2.12 — Evaluasi dan Kesiapan Implementasi</h3><div class="muted">Rekap penggunaan GeoTransform berdasarkan aktivitas yang benar-benar tersimpan.</div></div><button class="btn btn-light btn-small" type="button" onclick="loadGeoTransformEvaluation()">Buat ringkasan evaluasi</button></div>
+          <div class="analytics-grid">
+            <div class="stat-card"><div class="stat-label">Penyelesaian diagnostik</div><div class="stat-number" id="evalDiagnosticRate">—</div></div>
+            <div class="stat-card"><div class="stat-label">Rata-rata diagnostik</div><div class="stat-number" id="evalDiagnosticAverage">—</div></div>
+            <div class="stat-card"><div class="stat-label">Rata-rata latihan</div><div class="stat-number" id="evalPracticeAverage">—</div></div>
+            <div class="stat-card"><div class="stat-label">Umpan balik refleksi</div><div class="stat-number" id="evalFeedbackRate">—</div></div>
+          </div>
+          <div id="evaluationDetails" class="topic-progress-list"><div class="empty">Ringkasan evaluasi belum dibuat.</div></div>
+          <div id="evaluationInterpretation" class="muted" style="font-size:12px;line-height:1.6;margin-top:12px"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h3>🤖 Tinjauan Percakapan GeoBot</h3><div class="muted">Lihat pertanyaan murid dan jawaban yang ditandai untuk ditinjau.</div></div>
+            <button class="btn btn-light btn-small" type="button" onclick="loadGeoBotTeacherLogs()">Muat ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="geobot-teacher-table">
+              <thead><tr><th>Waktu</th><th>Murid</th><th>Topik</th><th>Pertanyaan</th><th>Jawaban GeoBot</th><th>Status</th><th>Catatan guru</th></tr></thead>
+              <tbody id="geoBotTeacherLogs"><tr><td colspan="7" class="empty">Memuat percakapan...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h3>📝 Refleksi Pembelajaran Murid</h3><div class="muted">Tinjau pemahaman, kesulitan, dan rencana perbaikan murid.</div></div>
+            <button class="btn btn-light btn-small" type="button" onclick="loadTeacherReflections()">Muat ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="reflection-table">
+              <thead><tr><th>Waktu</th><th>Murid</th><th>Topik</th><th>Dipahami</th><th>Kesulitan</th><th>Strategi</th><th>Perasaan</th><th>Tindak lanjut guru</th></tr></thead>
+              <tbody id="teacherReflectionRows"><tr><td colspan="8" class="empty">Memuat refleksi...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h3>Materi Pembelajaran</h3><div class="muted">Status materi yang tersimpan di spreadsheet.</div></div>
+          </div>
+          <div id="teacherMaterialList" class="table-wrap"><div class="empty">Memuat data materi...</div></div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD MURID -->
+      <section id="studentDashboard" class="hidden">
+        <div class="welcome">
+          <h2 id="studentGreeting">Halo, Murid!</h2>
+          <p>Selamat datang di ruang belajar GeoTransform. Mari memahami Transformasi Geometri melalui eksplorasi, latihan, dan kegiatan belajar bertahap.</p>
+        </div>
+
+
+        <section class="assessment-panel" id="adaptiveLearningPanel">
+          <div class="assessment-head">
+            <div>
+              <h3>🎯 Asesmen Diagnostik & Pembelajaran Adaptif</h3>
+              <p class="muted">Kenali kemampuan awalmu. GeoTransform akan merekomendasikan latihan sesuai hasil belajarmu.</p>
+            </div>
+            <span class="assessment-status" id="diagnosticStatus">Memeriksa status...</span>
+          </div>
+          <div id="assessmentOverviewText" class="muted" style="margin-top:10px">Memuat informasi asesmen...</div>
+          <div class="assessment-actions" id="assessmentMainActions">
+            <button type="button" class="btn btn-primary" id="startDiagnosticButton" onclick="startDiagnostic()">Mulai Asesmen Diagnostik</button>
+            <button type="button" class="btn btn-light hidden" id="startPracticeButton" onclick="startAdaptivePractice()">Mulai Latihan Adaptif</button>
+          </div>
+          <div id="assessmentTopics" class="topic-progress"></div>
+          <div id="assessmentWorkspace" class="hidden" style="margin-top:18px"></div>
+          <div id="assessmentMessage" class="message"></div>
+        </section>
+
+
+
+        <section class="assessment-panel" id="individualRecommendationPanel">
+          <div class="assessment-head">
+            <div><h3>🧭 Rekomendasi Belajar Individual</h3><p class="muted">Saran belajar disusun dari hasil diagnostik dan latihanmu pada setiap submateri.</p></div>
+            <button type="button" class="btn btn-light btn-small" onclick="loadLearningRecommendations()">Perbarui</button>
+          </div>
+          <div id="recommendationPriority" class="reflection-note" style="margin-top:12px">Memuat rekomendasi belajar...</div>
+          <div id="recommendationGrid" class="recommendation-grid"></div>
+        </section>
+
+        <section class="assessment-panel" id="studentGamificationPanel">
+          <div class="assessment-head"><div><h3>🏆 Poin dan Lencana Pencapaian</h3><p class="muted">Kumpulkan poin melalui asesmen, latihan, dan refleksi pembelajaran.</p></div><button type="button" class="btn btn-light btn-small" onclick="loadStudentGamification()">Perbarui</button></div>
+          <div id="studentGamificationContent" class="reflection-note">Memuat pencapaianmu...</div>
+        </section>
+
+        <section class="assessment-panel" id="studentFeedbackPanel">
+          <div class="assessment-head"><div><h3>💬 Umpan Balik Guru untuk Refleksimu</h3><p class="muted">Lihat tanggapan guru terhadap refleksi yang sudah kamu kirim.</p></div><button type="button" class="btn btn-light btn-small" onclick="loadStudentReflectionFeedback()">Perbarui</button></div>
+          <div id="studentReflectionFeedback" class="student-feedback-list"><div class="reflection-note">Memuat refleksi dan umpan balik...</div></div>
+        </section>
+
+        <section class="assessment-panel" id="studentReflectionPanel">
+          <div class="assessment-head">
+            <div><h3>📝 Refleksi Pembelajaran</h3><p class="muted">Ceritakan pengalaman belajarmu agar guru dapat memberikan pendampingan yang tepat.</p></div>
+          </div>
+          <div class="reflection-note" style="margin:12px 0">Refleksi bukan ujian dan tidak memengaruhi nilai. Jawablah dengan jujur sesuai pengalaman belajarmu.</div>
+          <form id="studentReflectionForm" class="reflection-form">
+            <div>
+              <label for="reflectionTopic">Submateri</label>
+              <select id="reflectionTopic" required><option value="Translasi">Translasi</option><option value="Refleksi">Refleksi</option><option value="Rotasi">Rotasi</option><option value="Dilatasi">Dilatasi</option></select>
+            </div>
+            <div>
+              <label for="reflectionFeeling">Perasaan selama belajar</label>
+              <select id="reflectionFeeling" required><option value="Senang">Senang</option><option value="Biasa saja">Biasa saja</option><option value="Bingung">Bingung</option><option value="Tertantang">Tertantang</option></select>
+            </div>
+            <div class="wide"><label for="reflectionUnderstood">Apa yang sudah kamu pahami?</label><textarea id="reflectionUnderstood" maxlength="2000" required placeholder="Contoh: Saya memahami cara menentukan bayangan titik setelah translasi..."></textarea></div>
+            <div class="wide"><label for="reflectionDifficulty">Bagian apa yang masih sulit?</label><textarea id="reflectionDifficulty" maxlength="2000" required placeholder="Contoh: Saya masih tertukar menentukan tanda koordinat saat refleksi..."></textarea></div>
+            <div class="wide"><label for="reflectionStrategy">Apa rencana perbaikan atau bantuan yang kamu butuhkan?</label><textarea id="reflectionStrategy" maxlength="2000" required placeholder="Contoh: Saya akan mempelajari kembali contoh dan meminta GeoBot memberikan latihan..."></textarea></div>
+            <div class="wide"><button type="submit" class="btn btn-primary" id="submitReflectionButton">Simpan Refleksi</button><div id="studentReflectionMessage" class="message"></div></div>
+          </form>
+        </section>
+
+        <section class="geobot-panel hidden" id="geoBotPanel" aria-label="Jendela percakapan GeoBot">
+          <div class="geobot-head">
+            <div>
+              <h3>🤖 GeoBot — Teman Belajar</h3>
+              <p class="muted">Tanyakan konsep atau langkah penyelesaian Transformasi Geometri.</p>
+            </div>
+            <div class="geobot-window-actions">
+              <span class="assessment-status" id="geoBotStatus">Memeriksa...</span>
+              <button type="button" title="Minimalkan GeoBot" aria-label="Minimalkan GeoBot" onclick="closeGeoBot()">−</button>
+              <button type="button" title="Tutup GeoBot" aria-label="Tutup GeoBot" onclick="closeGeoBot()">×</button>
+            </div>
+          </div>
+          <div class="geobot-note">Tips: tuliskan apa yang sudah kamu pahami atau bagian yang membuatmu bingung. Jangan memasukkan password atau data pribadi.</div>
+          <div class="geobot-tools">
+            <label for="geoBotTopic" style="margin:0">Topik:</label>
+            <select id="geoBotTopic">
+              <option value="Umum">Umum</option>
+              <option value="Translasi">Translasi</option>
+              <option value="Refleksi">Refleksi</option>
+              <option value="Rotasi">Rotasi</option>
+              <option value="Dilatasi">Dilatasi</option>
+            </select>
+            <button class="btn btn-light btn-small" type="button" onclick="loadGeoBotHistory()">Muat riwayat</button>
+            <button class="btn btn-light btn-small" type="button" onclick="clearGeoBotView()">Bersihkan tampilan</button>
+          </div>
+          <div id="geoBotChat" class="geobot-chat" aria-live="polite">
+            <div class="geobot-msg bot"><small>GeoBot</small>Halo! Aku GeoBot. Apa yang ingin kamu pelajari hari ini? Kamu bisa bertanya tentang translasi, refleksi, rotasi, atau dilatasi.</div>
+          </div>
+          <form id="geoBotForm" class="geobot-compose">
+            <textarea id="geoBotQuestion" maxlength="1200" placeholder="Contoh: Mengapa translasi (2, 3) membuat koordinat x dan y bertambah?" required></textarea>
+            <button id="geoBotSendButton" class="btn btn-primary" type="submit">Kirim</button>
+          </form>
+          <div class="muted" style="margin-top:8px">Maksimal 1.200 karakter per pertanyaan. Percakapan disimpan agar guru dapat meninjau kebutuhan belajar.</div>
+          <div id="geoBotMessage" class="message"></div>
+        </section>
+
+        <div style="margin:18px 0">
+          <button type="button" class="btn btn-primary" id="labButton" onclick="toggleLab()">🧪 Buka Laboratorium Transformasi Geometri</button>
+          <iframe id="labFrame" class="lab-frame hidden" title="Laboratorium Transformasi Geometri"></iframe>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">Materi tersedia</div><div class="stat-number" id="studentMaterialCount">0</div></div>
+          <div class="stat-card"><div class="stat-label">Catatan progres</div><div class="stat-number" id="studentProgressCount">0</div></div>
+        </div>
+
+        <div class="section-heading">
+          <h2>Materi Transformasi Geometri</h2>
+          <p>Pilih materi yang ingin kamu pelajari.</p>
+        </div>
+
+
+        <section class="assessment-panel" id="studentProgressDashboard">
+          <div class="assessment-head"><div><h3>📊 Dashboard Perkembangan Belajarku</h3><p class="muted">Pantau hasil asesmen, latihan, ketuntasan, dan perkembangan setiap transformasi.</p></div><button class="btn btn-light btn-small" type="button" onclick="loadStudentProgressDashboard()">Perbarui</button></div>
+          <div class="analytics-grid">
+            <div class="stat-card"><div class="stat-label">Nilai diagnostik</div><div class="stat-number" id="myDiagnosticScore">—</div></div>
+            <div class="stat-card"><div class="stat-label">Rata-rata latihan</div><div class="stat-number" id="myPracticeScore">—</div></div>
+            <div class="stat-card"><div class="stat-label">Sesi latihan</div><div class="stat-number" id="myPracticeSessions">0</div></div>
+            <div class="stat-card"><div class="stat-label">Topik tuntas</div><div class="stat-number" id="myMasteredTopics">0/4</div></div>
+          </div>
+          <div class="progress-extra" id="myProgressExtra"></div>
+          <h3 style="margin:18px 0 8px">Perkembangan per Submateri</h3>
+          <div id="myTopicProgress" class="topic-progress-list"><div class="empty">Memuat perkembangan belajarmu...</div></div>
+        </section>
+
+        <div id="studentMaterialGrid" class="material-grid"><div class="empty">Memuat materi pembelajaran...</div></div>
+        <div id="studentMaterialNotice" class="panel hidden"><div class="empty">Belum ada materi yang dipublikasikan oleh guru.</div></div>
+
+        <div id="materialDetail" class="detail-panel hidden">
+          <button class="btn btn-light btn-small" onclick="closeMaterialDetail()">← Kembali ke materi</button>
+          <div style="margin-top:20px">
+            <span class="role-tag" id="detailNumber">Materi</span>
+            <h2 id="detailTitle" style="margin-top:12px"></h2>
+            <p class="muted" id="detailObjective"></p>
+          </div>
+          <div id="detailDefinition" class="detail-section"><h3>Pengertian</h3><div class="detail-content" id="definitionContent"></div></div>
+          <div id="detailProperties" class="detail-section"><h3>Sifat-sifat</h3><div class="detail-content" id="propertiesContent"></div></div>
+          <div id="detailFormula" class="detail-section"><h3>Rumus</h3><div class="detail-content" id="formulaContent"></div></div>
+          <div id="detailVideo" class="detail-section hidden">
+            <h3>🎬 Video Pembelajaran</h3>
+            <div id="videoContainer"></div>
+            <div id="videoLinkContainer" style="margin-top:12px"></div>
+          </div>
+          <div id="detailExample" class="detail-section"><h3>Contoh bertahap</h3><div class="detail-content" id="exampleContent"></div></div>
+          <div id="detailErrors" class="detail-section"><h3>Kesalahan umum</h3><div class="detail-content" id="errorsContent"></div></div>
+          <div id="detailApplication" class="detail-section"><h3>Penerapan</h3><div class="detail-content" id="applicationContent"></div></div>
+          <div id="detailSummary" class="detail-section"><h3>Ringkasan</h3><div class="detail-content" id="summaryContent"></div></div>
+          <div class="detail-actions" id="detailLinks"></div>
+        </div>
+      </section>
+    </main>
+
+    <button type="button" id="geoBotLauncher" class="geobot-launcher hidden"
+      aria-label="Buka GeoBot" aria-expanded="false" title="Tanya GeoBot"
+      onclick="openGeoBot()">🤖</button>
+
+    <div class="footer">GeoTransform · Ekosistem Pembelajaran Adaptif Matematika</div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'geotransform_session_v1';
+    const TEACHER_ROLES = ['guru','admin','administrator'];
+    let sessionToken = null;
+    let currentUser = null;
+    let studentCache = [];
+    const $ = id => document.getElementById(id);
+
+    /* UTILITAS */
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      })[c]);
+    }
+    function showMessage(id,message,type) {
+      $(id).className = 'message ' + type;
+      $(id).textContent = message;
+    }
+    function clearMessage(id) {
+      $(id).className = 'message';
+      $(id).textContent = '';
+    }
+    function setLoading(id,loading,text) {
+      const button = $(id);
+      if (loading) {
+        button.dataset.oldText = button.textContent;
+        button.textContent = text || 'Memproses...';
+        button.disabled = true;
+      } else {
+        button.textContent = button.dataset.oldText || 'Simpan';
+        button.disabled = false;
+      }
+    }
+
+    /* SESSION */
+    function saveSession(response) {
+      sessionToken = response.token;
+      currentUser = response.user;
+      sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
+        token:response.token, expiresAt:response.expiresAt
+      }));
+      showApplication();
+    }
+    function clearSession() {
+      sessionStorage.removeItem(STORAGE_KEY);
+      sessionToken = null;
+      currentUser = null;
+      closeLab();
+    }
+    function showLogin() {
+      $('loginPage').classList.remove('hidden');
+      $('appPage').classList.add('hidden');
+      $('password').value = '';
+    }
+    function showApplication() {
+      $('loginPage').classList.add('hidden');
+      $('appPage').classList.remove('hidden');
+      $('topName').textContent = currentUser.displayName;
+      $('topRole').textContent = currentUser.roleLabel;
+      $('teacherDashboard').classList.add('hidden');
+      $('studentDashboard').classList.add('hidden');
+      $('geoBotLauncher').classList.add('hidden');
+      $('geoBotPanel').classList.add('hidden');
+
+      if (TEACHER_ROLES.includes(currentUser.role)) {
+        $('teacherDashboard').classList.remove('hidden');
+        $('teacherGreeting').textContent = 'Selamat datang, ' + currentUser.displayName + '!';
+        loadTeacherDashboard();
+        loadStudents();
+        loadTeacherAnalytics();
+        loadGeoBotTeacherLogs();
+        loadTeacherReflections();
+      } else {
+        $('studentDashboard').classList.remove('hidden');
+        $('geoBotLauncher').classList.remove('hidden');
+        $('studentGreeting').textContent = 'Halo, ' + currentUser.displayName + '!';
+        loadStudentDashboard();
+      }
+    }
+
+    /* LOGIN */
+    $('loginForm').addEventListener('submit',function(event) {
+      event.preventDefault();
+      clearMessage('loginMessage');
+      setLoading('loginButton',true,'Memeriksa akun...');
+      google.script.run
+        .withSuccessHandler(function(response) {
+          setLoading('loginButton',false);
+          if (!response || !response.success) {
+            showMessage('loginMessage','Login tidak berhasil.','error');
+            return;
+          }
+          saveSession(response);
+        })
+        .withFailureHandler(function(error) {
+          setLoading('loginButton',false);
+          showMessage('loginMessage',error.message || 'Terjadi kesalahan saat login.','error');
+        })
+        .login($('username').value.trim(),$('password').value);
+    });
+
+    function restoreSession() {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      if (!saved) { showLogin(); return; }
+      try {
+        const data = JSON.parse(saved);
+        if (!data.token || !data.expiresAt || new Date(data.expiresAt).getTime() <= Date.now()) {
+          clearSession();
+          showLogin();
+          return;
+        }
+        sessionToken = data.token;
+        google.script.run
+          .withSuccessHandler(function(user) { currentUser = user; showApplication(); })
+          .withFailureHandler(function() { clearSession(); showLogin(); })
+          .getCurrentUser(sessionToken);
+      } catch (error) {
+        clearSession();
+        showLogin();
+      }
+    }
+
+    function logoutUser() {
+      const token = sessionToken;
+      clearSession();
+      showLogin();
+      if (token) google.script.run.logout(token);
+    }
+
+    /* LABORATORIUM */
+    function closeLab() {
+      $('labFrame').classList.add('hidden');
+      $('labFrame').removeAttribute('srcdoc');
+      $('labButton').disabled = false;
+      $('labButton').textContent = '🧪 Buka Laboratorium Transformasi Geometri';
+    }
+    function toggleLab() {
+      if (!$('labFrame').classList.contains('hidden')) { closeLab(); return; }
+      setLoading('labButton',true,'Membuka laboratorium...');
+      const requestToken = sessionToken;
+      google.script.run
+        .withSuccessHandler(function(html) {
+          if (requestToken !== sessionToken) return;
+          setLoading('labButton',false);
+          $('labButton').textContent = 'Tutup Laboratorium';
+          $('labFrame').srcdoc = html;
+          $('labFrame').classList.remove('hidden');
+        })
+        .withFailureHandler(function(error) {
+          setLoading('labButton',false);
+          alert('Laboratorium gagal dibuka: ' + error.message);
+        })
+        .getLabHtml(sessionToken);
+    }
+
+    /* DASHBOARD GURU */
+    function loadTeacherDashboard() {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          $('totalStudents').textContent = data.totalStudents;
+          $('totalMaterials').textContent = data.totalMaterials;
+          $('publishedMaterials').textContent = data.publishedMaterials;
+          $('totalProgress').textContent = data.totalProgressRecords;
+          renderTeacherMaterials(data.materials || []);
+          loadClassProgressDashboard();
+        })
+        .withFailureHandler(function(error) { alert('Gagal memuat dashboard: ' + error.message); })
+        .getDashboardData(sessionToken);
+    }
+
+    function renderTeacherMaterials(materials) {
+      const container = $('teacherMaterialList');
+      if (!materials.length) {
+        container.innerHTML = '<div class="empty">Belum ada data materi.</div>';
+        return;
+      }
+      const rows = materials.map((m,i) => {
+        const status = String(m.publicationStatus || '').trim().toLowerCase();
+        const published = ['publikasi','dipublikasikan','published','publish','aktif','terbit','ya','true'].includes(status);
+        return `
+          <tr>
+            <td>${i+1}</td>
+            <td>${escapeHtml(m.title)}</td>
+            <td>${escapeHtml(m.order || '-')}</td>
+            <td><span class="${published?'active-label':'inactive-label'}">${published?'Dipublikasikan':'Belum dipublikasikan'}</span></td>
+          </tr>`;
+      }).join('');
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>No.</th><th>Submateri</th><th>Urutan</th><th>Status</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    /* DASHBOARD MURID */
+    function loadStudentDashboard() {
+      $('studentMaterialGrid').innerHTML = '<div class="empty">Memuat materi pembelajaran...</div>';
+      google.script.run
+        .withSuccessHandler(function(data) {
+          $('studentMaterialCount').textContent = data.materials.length;
+          $('studentProgressCount').textContent = data.progressCount;
+          renderStudentMaterials(data.materials || []);
+          loadAssessmentOverview();
+          loadLearningRecommendations();
+          loadStudentReflectionFeedback();
+          loadStudentGamification();
+          loadStudentProgressDashboard();
+          loadGeoBotStatus();
+        })
+        .withFailureHandler(function(error) {
+          $('studentMaterialGrid').innerHTML = '<div class="empty">' + escapeHtml(error.message) + '</div>';
+        })
+        .getDashboardData(sessionToken);
+    }
+
+    function renderStudentMaterials(materials) {
+      const grid = $('studentMaterialGrid');
+      $('materialDetail').classList.add('hidden');
+      if (!materials.length) {
+        grid.innerHTML = '';
+        $('studentMaterialNotice').classList.remove('hidden');
+        return;
+      }
+      $('studentMaterialNotice').classList.add('hidden');
+      grid.innerHTML = materials.map((m,i) => `
+        <article class="material-card">
+          <div class="material-number">${String(m.order || i+1).padStart(2,'0')}</div>
+          <h3>${escapeHtml(m.title)}</h3>
+          <p>${escapeHtml(m.objective || m.summary || 'Pelajari konsep transformasi geometri.')}</p>
+          <button class="btn btn-primary btn-small" data-material-id="${escapeHtml(m.id)}">Pelajari materi →</button>
+        </article>`).join('');
+      grid.querySelectorAll('[data-material-id]').forEach(button => {
+        button.addEventListener('click',function() { openMaterial(this.dataset.materialId); });
+      });
+    }
+
+    /* DETAIL MATERI */
+    function openMaterial(materialId) {
+      $('materialDetail').classList.remove('hidden');
+      $('materialDetail').scrollIntoView({behavior:'smooth',block:'start'});
+      $('detailTitle').textContent = 'Memuat materi...';
+      google.script.run
+        .withSuccessHandler(renderMaterialDetail)
+        .withFailureHandler(function(error) {
+          $('detailTitle').textContent = 'Materi tidak dapat dibuka';
+          $('definitionContent').textContent = error.message;
+        })
+        .getMaterialDetail(sessionToken,materialId);
+    }
+    function setDetailSection(sectionId,contentId,value) {
+      const text = String(value || '').trim();
+      $(sectionId).classList.toggle('hidden',!text);
+      $(contentId).textContent = text;
+    }
+    function renderMaterialDetail(m) {
+      $('detailNumber').textContent = 'Materi ' + (m.order || '');
+      $('detailTitle').textContent = m.title;
+      $('detailObjective').textContent = m.objective || '';
+      setDetailSection('detailDefinition','definitionContent',m.definition);
+      setDetailSection('detailProperties','propertiesContent',m.properties);
+      setDetailSection('detailFormula','formulaContent',m.formula);
+      setDetailSection('detailExample','exampleContent',m.example);
+      setDetailSection('detailErrors','errorsContent',m.commonErrors);
+      setDetailSection('detailApplication','applicationContent',m.application);
+      setDetailSection('detailSummary','summaryContent',m.summary);
+      renderLearningVideo(m.videoUrl);
+      const links = $('detailLinks');
+      links.innerHTML = '';
+      if (m.infographicUrl) addSafeLink(links,m.infographicUrl,'Lihat infografis');
+      if (m.notebookUrl) addSafeLink(links,m.notebookUrl,'Buka NotebookLM');
+    }
+
+    /* VIDEO */
+    function getYouTubeId(url) {
+      try {
+        const parsed = new URL(url);
+        let id = '';
+        if (['youtube.com','www.youtube.com','m.youtube.com'].includes(parsed.hostname)) {
+          if (parsed.pathname === '/watch') id = parsed.searchParams.get('v') || '';
+          if (parsed.pathname.startsWith('/embed/')) id = parsed.pathname.split('/')[2] || '';
+          if (parsed.pathname.startsWith('/shorts/')) id = parsed.pathname.split('/')[2] || '';
+        }
+        if (['youtu.be','www.youtu.be'].includes(parsed.hostname)) {
+          id = parsed.pathname.substring(1).split('/')[0];
+        }
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : '';
+      } catch (error) {
+        return '';
+      }
+    }
+
+    function renderLearningVideo(url) {
+      const section = $('detailVideo');
+      const container = $('videoContainer');
+      const linkContainer = $('videoLinkContainer');
+      container.innerHTML = '';
+      linkContainer.innerHTML = '';
+      const videoUrl = String(url || '').trim();
+      if (!videoUrl) { section.classList.add('hidden'); return; }
+      try {
+        const parsed = new URL(videoUrl);
+        if (!['https:','http:'].includes(parsed.protocol)) throw new Error('URL tidak valid.');
+      } catch (error) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+      const videoId = getYouTubeId(videoUrl);
+      if (videoId) {
+        const iframe = document.createElement('iframe');
+        iframe.className = 'video-frame';
+        iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId);
+        iframe.title = 'Video Pembelajaran GeoTransform';
+        iframe.setAttribute('allowfullscreen','');
+        iframe.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        container.appendChild(iframe);
+      } else {
+        const info = document.createElement('p');
+        info.className = 'muted';
+        info.textContent = 'Video tersedia melalui tautan berikut.';
+        container.appendChild(info);
+      }
+      addSafeLink(linkContainer,videoUrl,'Buka video di tab baru');
+    }
+
+    function addSafeLink(parent,url,label) {
+      try {
+        const parsed = new URL(url);
+        if (!['https:','http:'].includes(parsed.protocol)) return;
+        const a = document.createElement('a');
+        a.href = parsed.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'btn btn-light btn-small';
+        a.textContent = label;
+        parent.appendChild(a);
+      } catch (error) {
+        // URL tidak valid diabaikan.
+      }
+    }
+
+    function closeMaterialDetail() {
+      $('materialDetail').classList.add('hidden');
+      $('studentMaterialGrid').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    /* MANAJEMEN AKUN */
+    $('studentForm').addEventListener('submit',function(event) {
+      event.preventDefault();
+      const username = $('studentUsername').value.trim();
+      const name = $('studentName').value.trim();
+      const password = $('studentPassword').value;
+      if (password !== $('studentPasswordConfirm').value) {
+        showMessage('studentFormMessage','Password dan konfirmasi tidak sama.','error');
+        return;
+      }
+      if (password.length < 8) {
+        showMessage('studentFormMessage','Password minimal 8 karakter.','error');
+        return;
+      }
+      setLoading('createStudentButton',true,'Membuat akun...');
+      google.script.run
+        .withSuccessHandler(function(result) {
+          setLoading('createStudentButton',false);
+          showMessage('studentFormMessage',result.message + ' Username: ' + result.username,'success');
+          $('studentForm').reset();
+          loadStudents();
+          loadTeacherDashboard();
+        })
+        .withFailureHandler(function(error) {
+          setLoading('createStudentButton',false);
+          showMessage('studentFormMessage',error.message || 'Gagal membuat akun.','error');
+        })
+        .createStudentAccount(sessionToken,username,name,password);
+    });
+
+    function loadStudents() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      $('studentTableBody').innerHTML = '<tr><td colspan="5" class="empty">Memuat data...</td></tr>';
+      google.script.run
+        .withSuccessHandler(function(students) {
+          studentCache = students || [];
+          renderStudents();
+        })
+        .withFailureHandler(function(error) {
+          $('studentTableBody').innerHTML = '<tr><td colspan="5" class="empty">' + escapeHtml(error.message) + '</td></tr>';
+        })
+        .listStudentAccounts(sessionToken);
+    }
+
+    function renderStudents() {
+      const tbody = $('studentTableBody');
+      if (!studentCache.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">Belum ada akun murid.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = studentCache.map((s,i) => {
+        const status = s.isActive
+          ? '<span class="active-label">Aktif</span>'
+          : '<span class="inactive-label">Nonaktif</span>';
+        const action = s.isActive
+          ? `<button class="btn btn-danger btn-small" data-index="${i}" data-active="false">Nonaktifkan</button>`
+          : `<button class="btn btn-light btn-small" data-index="${i}" data-active="true">Aktifkan</button>`;
+        return `
+          <tr>
+            <td>${i+1}</td>
+            <td>${escapeHtml(s.displayName)}</td>
+            <td>${escapeHtml(s.username)}</td>
+            <td>${status}</td>
+            <td><div class="action-stack">${action}<button class="btn btn-warning btn-small" data-reset-index="${i}">Reset progres</button></div></td>
+          </tr>`;
+      }).join('');
+      tbody.querySelectorAll('button[data-index]').forEach(button => {
+        button.addEventListener('click',function() {
+          changeStudentStatus(Number(this.dataset.index),this.dataset.active === 'true');
+        });
+      });
+      tbody.querySelectorAll('button[data-reset-index]').forEach(button => {
+        button.addEventListener('click',function() {
+          resetOneStudentProgress(Number(this.dataset.resetIndex));
+        });
+      });
+    }
+
+    function changeStudentStatus(index,active) {
+      const student = studentCache[index];
+      if (!student) return;
+      const action = active ? 'mengaktifkan' : 'menonaktifkan';
+      if (!confirm('Yakin ingin ' + action + ' akun ' + student.username + '?')) return;
+      google.script.run
+        .withSuccessHandler(function() { loadStudents(); loadTeacherDashboard(); })
+        .withFailureHandler(function(error) { alert(error.message || 'Perubahan status gagal.'); })
+        .setStudentActive(sessionToken,student.userId,active);
+    }
+
+
+
+    /* TAHAP 2.5 — RESET PROGRES DAN TAHAP 2.6 — ANALITIK GURU */
+    function resetOneStudentProgress(index) {
+      const student = studentCache[index];
+      if (!student) return;
+      const confirmed = confirm(
+        'Reset seluruh progres ' + student.username + ' (' + student.displayName + ')?\n\n' +
+        'Riwayat asesmen dan latihan akan dihapus. Akun, password, materi, dan bank soal tetap aman.'
+      );
+      if (!confirmed) return;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          alert(result.message + '\nJawaban dihapus: ' + result.answersDeleted + '\nCatatan progres dihapus: ' + result.progressDeleted);
+          loadTeacherAnalytics();
+          loadTeacherDashboard();
+        })
+        .withFailureHandler(function(error) {
+          alert('Reset gagal: ' + (error.message || 'Terjadi kesalahan.'));
+        })
+        .resetStudentProgress(sessionToken,student.userId);
+    }
+
+    function resetAllProgress() {
+      const first = confirm(
+        'PERHATIAN!\n\nReset progres SELURUH akun murid? Semua riwayat asesmen dan latihan murid akan dihapus. Akun, password, materi, dan bank soal tidak akan dihapus.'
+      );
+      if (!first) return;
+      const second = prompt('Ketik RESET SEMUA untuk mengonfirmasi penghapusan progres seluruh murid:');
+      if (second !== 'RESET SEMUA') {
+        if (second !== null) alert('Konfirmasi tidak sesuai. Tidak ada data yang dihapus.');
+        return;
+      }
+
+      setLoading('resetAllProgressButton',true,'Mereset progres...');
+      google.script.run
+        .withSuccessHandler(function(result) {
+          setLoading('resetAllProgressButton',false);
+          alert(result.message + '\nMurid terdampak: ' + result.studentsAffected + '\nJawaban dihapus: ' + result.answersDeleted + '\nCatatan progres dihapus: ' + result.progressDeleted);
+          loadStudents();
+          loadTeacherAnalytics();
+          loadTeacherDashboard();
+        })
+        .withFailureHandler(function(error) {
+          setLoading('resetAllProgressButton',false);
+          alert('Reset gagal: ' + (error.message || 'Terjadi kesalahan.'));
+        })
+        .resetAllStudentProgress(sessionToken);
+    }
+
+    function loadTeacherAnalytics() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      $('analyticsTableBody').innerHTML = '<tr><td colspan="7" class="empty">Memuat analitik...</td></tr>';
+      google.script.run
+        .withSuccessHandler(renderTeacherAnalytics)
+        .withFailureHandler(function(error) {
+          $('analyticsTableBody').innerHTML = '<tr><td colspan="7" class="empty">' + escapeHtml(error.message || 'Analitik belum dapat dimuat.') + '</td></tr>';
+        })
+        .getTeacherLearningAnalytics(sessionToken);
+    }
+
+    function renderTeacherAnalytics(data) {
+      $('analyticsDiagnosticDone').textContent = data.diagnosticCompleted;
+      $('analyticsDiagnosticPending').textContent = data.diagnosticNotCompleted;
+      $('analyticsPracticeStudents').textContent = data.studentsWithPractice;
+      $('analyticsAverageDiagnostic').textContent = data.averageDiagnostic === null ? '—' : data.averageDiagnostic + '%';
+
+      const body = $('analyticsTableBody');
+      if (!data.students || !data.students.length) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">Belum ada akun murid.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.students.map(function(student,index) {
+        const score = student.diagnosticScore === null ? '—' : student.diagnosticScore + '%';
+        return '<tr>' +
+          '<td>' + (index+1) + '</td>' +
+          '<td>' + escapeHtml(student.displayName) + '</td>' +
+          '<td>' + escapeHtml(student.username) + '</td>' +
+          '<td>' + (student.diagnosticDone ? '<span class="active-label">Selesai</span>' : '<span class="inactive-label">Belum</span>') + '</td>' +
+          '<td>' + score + '</td>' +
+          '<td>' + student.practiceAttempts + '</td>' +
+          '<td>' + student.completedTopics + '/' + student.topicCount + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+
+
+
+    /* TAHAP 2.11 — PEMERIKSAAN OTOMATIS SISTEM */
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      $('systemCheckResults').innerHTML='<div class="empty">Sedang memeriksa sistem...</div>';
+      google.script.run.withSuccessHandler(function(data) {
+        $('systemCheckPassed').textContent=data.passed+'/'+data.total;
+        $('systemCheckWarnings').textContent=data.warnings;
+        $('systemCheckErrors').textContent=data.errors;
+        $('systemCheckResults').innerHTML=data.checks.map(function(c) {
+          const color=c.status==='ok'?'#16834a':(c.status==='warning'?'#a66a00':'#b42318');
+          const label=c.status==='ok'?'LOLOS':(c.status==='warning'?'PERHATIAN':'MASALAH');
+          return '<article class="topic-progress-item"><div class="topic-progress-top"><strong>'+escapeHtml(c.name)+'</strong><span style="font-weight:700;color:'+color+'">'+label+'</span></div><div class="topic-progress-meta">'+escapeHtml(c.detail)+'</div></article>';
+        }).join('');
+      }).withFailureHandler(function(err) {
+        $('systemCheckResults').innerHTML='<div class="message error">'+escapeHtml(err.message||'Pemeriksaan gagal.')+'</div>';
+      }).getGeoTransformSystemCheck(sessionToken);
+    }
+
+    /* TAHAP 2.12 — RINGKASAN EVALUASI */
+    function loadGeoTransformEvaluation() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      $('evaluationDetails').innerHTML='<div class="empty">Mengolah data evaluasi...</div>';
+      google.script.run.withSuccessHandler(function(d) {
+        $('evalDiagnosticRate').textContent=d.diagnosticCompletionRate+'% ('+d.diagnosticCompleted+'/'+d.totalStudents+')';
+        $('evalDiagnosticAverage').textContent=d.diagnosticAverage===null?'—':d.diagnosticAverage+'%';
+        $('evalPracticeAverage').textContent=d.practiceAverage===null?'—':d.practiceAverage+'%';
+        $('evalFeedbackRate').textContent=d.feedbackRate===null?'—':d.feedbackRate+'%';
+        const rows=[
+          ['Murid aktif',d.activeStudents+'/'+d.totalStudents],
+          ['Murid yang mulai latihan',d.studentsPracticed],
+          ['Jawaban latihan benar',d.totalCorrectPractice+'/'+d.totalPracticeAnswers],
+          ['Catatan progres tersimpan',d.progressRecords],
+          ['Catatan topik tuntas',d.masteredTopicRecords],
+          ['Refleksi murid',d.reflectionCount],
+          ['Refleksi yang sudah ditanggapi guru',d.teacherFeedbackCount],
+          ['Interaksi GeoBot tercatat',d.geoBotInteractions]
+        ];
+        $('evaluationDetails').innerHTML=rows.map(function(r){return '<article class="topic-progress-item"><div class="topic-progress-top"><strong>'+escapeHtml(r[0])+'</strong><span>'+escapeHtml(String(r[1]))+'</span></div></article>';}).join('');
+        $('evaluationInterpretation').textContent=d.interpretation;
+      }).withFailureHandler(function(err) {
+        $('evaluationDetails').innerHTML='<div class="message error">'+escapeHtml(err.message||'Ringkasan evaluasi gagal dibuat.')+'</div>';
+      }).getGeoTransformEvaluationReport(sessionToken);
+    }
+
+
+    /* TAHAP 2.10 — DASHBOARD PERKEMBANGAN INDIVIDUAL */
+    function loadStudentProgressDashboard() {
+      if (!sessionToken || !currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      const target = $('myTopicProgress');
+      if (!target) return;
+      target.innerHTML = '<div class="empty">Memuat perkembangan belajarmu...</div>';
+      google.script.run.withSuccessHandler(r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8)
+        .withFailureHandler(function(error) {
+          target.innerHTML = '<div class="message error">'+escapeHtml(error.message || 'Dashboard belum dapat dimuat.')+'</div>';
+        }).getStudentProgressDashboard(sessionToken);
+    }
+
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(data) {
+      $('myDiagnosticScore').textContent = data.diagnosticScore === null ? 'Belum' : data.diagnosticScore + '%';
+      $('myPracticeScore').textContent = data.practiceScore === null ? '—' : data.practiceScore + '%';
+      $('myPracticeSessions').textContent = data.practiceSessions || 0;
+      $('myMasteredTopics').textContent = (data.masteredTopics || 0) + '/' + (data.totalTopics || 4);
+      $('myProgressExtra').textContent = 'Jawaban latihan: '+data.practiceAnswers+' · Jawaban benar: '+data.practiceCorrect+' · Perkiraan waktu belajar: '+data.totalStudyMinutes+' menit.';
+      const topics = data.topics || [];
+      $('myTopicProgress').innerHTML = topics.map(function(t) {
+        const score = t.latestPracticeScore === null ? null : Number(t.latestPracticeScore);
+        const width = score === null ? 0 : Math.max(0,Math.min(100,score));
+        return '<article class="topic-progress-item"><div class="topic-progress-top"><strong>'+escapeHtml(t.topic)+'</strong><span class="'+(t.mastery.toLowerCase()==='tuntas'?'active-label':'inactive-label')+'">'+escapeHtml(t.mastery)+'</span></div>'+
+          '<div class="topic-progress-meta"><span>Diagnostik: '+(t.diagnosticScore===null?'—':t.diagnosticScore+'%')+'</span><span>Latihan terakhir: '+(score===null?'—':score+'%')+'</span><span>Level: '+escapeHtml(t.currentLevel)+'</span></div>'+
+          '<div class="topic-track"><span style="width:'+width+'%"></span></div>'+
+          '<div class="topic-progress-meta"><span>Percobaan: '+t.attempts+'</span><span>Benar: '+t.correct+'</span><span>Salah: '+t.wrong+'</span><span>Waktu: '+t.studyMinutes+' menit</span></div></article>';
+      }).join('');
+    }
+
+    /* TAHAP 2.10 — DASHBOARD PERKEMBANGAN KELAS */
+    function loadClassProgressDashboard() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      $('classTopicProgress').innerHTML = '<div class="empty">Memuat perkembangan kelas...</div>';
+      google.script.run.withSuccessHandler(renderClassProgressDashboard)
+        .withFailureHandler(function(error) {
+          $('classTopicProgress').innerHTML = '<div class="message error">'+escapeHtml(error.message || 'Dashboard kelas belum dapat dimuat.')+'</div>';
+        }).getClassProgressDashboard(sessionToken);
+    }
+
+    function renderClassProgressDashboard(data) {
+      $('classAverageDiagnostic').textContent = data.averageDiagnostic === null ? '—' : data.averageDiagnostic+'%';
+      $('classAveragePractice').textContent = data.averagePractice === null ? '—' : data.averagePractice+'%';
+      $('classPracticeStudents').textContent = data.practiceStudents+'/'+data.totalStudents;
+      $('classDiagnosticDone').textContent = data.diagnosticCompleted+'/'+data.totalStudents;
+      $('classTopicProgress').innerHTML = (data.topics || []).map(function(t) {
+        const score = t.averagePractice === null ? null : Number(t.averagePractice);
+        const width = score === null ? 0 : Math.max(0,Math.min(100,score));
+        return '<article class="topic-progress-item"><div class="topic-progress-top"><strong>'+escapeHtml(t.topic)+'</strong><span>'+t.studentsStarted+' murid mulai</span></div>'+
+          '<div class="topic-progress-meta"><span>Rata-rata diagnostik: '+(t.averageDiagnostic===null?'—':t.averageDiagnostic+'%')+'</span><span>Rata-rata latihan: '+(score===null?'—':score+'%')+'</span><span>Tuntas: '+t.mastered+'</span></div>'+
+          '<div class="topic-track"><span style="width:'+width+'%"></span></div></article>';
+      }).join('');
+      const body = $('classStudentProgressRows');
+      if (!data.students || !data.students.length) {
+        body.innerHTML = '<tr><td colspan="7" class="empty">Belum ada akun murid.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.students.map(function(s,i) {
+        return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(s.name)+'</td>'+
+          '<td>'+(s.diagnosticDone?'<span class="active-label">Selesai</span>':'<span class="inactive-label">Belum</span>')+'</td>'+
+          '<td>'+(s.diagnosticScore===null?'—':s.diagnosticScore+'%')+'</td>'+
+          '<td>'+s.practiceAnswers+'</td><td>'+(s.practiceScore===null?'—':s.practiceScore+'%')+'</td>'+
+          '<td>'+s.masteredTopics+'/'+s.topicCount+'</td></tr>';
+      }).join('');
+    }
+
+
+    /* TAHAP 2.7 — GEOBOT */
+    let geoBotBusy = false;
+
+    function openGeoBot() {
+      if (!currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      $('geoBotPanel').classList.remove('hidden');
+      $('geoBotLauncher').classList.add('hidden');
+      $('geoBotLauncher').setAttribute('aria-expanded','true');
+      if (!window.geoBotHistoryLoaded) {
+        loadGeoBotHistory();
+        window.geoBotHistoryLoaded = true;
+      }
+      setTimeout(function() { $('geoBotQuestion').focus(); },100);
+    }
+
+    function closeGeoBot() {
+      $('geoBotPanel').classList.add('hidden');
+      if (currentUser && !TEACHER_ROLES.includes(currentUser.role)) {
+        $('geoBotLauncher').classList.remove('hidden');
+        $('geoBotLauncher').setAttribute('aria-expanded','false');
+      }
+    }
+
+    function loadGeoBotStatus() {
+      if (!sessionToken) return;
+      google.script.run
+        .withSuccessHandler(function(status) {
+          $('geoBotStatus').textContent = status.enabled ? 'Siap membantu' : 'Belum diaktifkan guru';
+          $('geoBotStatus').style.background = status.enabled ? '#e8f8ef' : '#fff4df';
+          $('geoBotStatus').style.color = status.enabled ? '#17683b' : '#925b00';
+          if (!status.enabled) showMessage('geoBotMessage',status.message,'error');
+          else clearMessage('geoBotMessage');
+        })
+        .withFailureHandler(function(error) {
+          $('geoBotStatus').textContent = 'Tidak tersedia';
+          showMessage('geoBotMessage',error.message || 'Status GeoBot tidak dapat diperiksa.','error');
+        })
+        .getGeoBotStatus(sessionToken);
+    }
+
+    function appendGeoBotMessage(role,text,chatId) {
+      const chat = $('geoBotChat');
+      const bubble = document.createElement('div');
+      bubble.className = 'geobot-msg ' + (role === 'user' ? 'user' : 'bot');
+      const label = document.createElement('small');
+      label.textContent = role === 'user' ? 'Kamu' : 'GeoBot';
+      const body = document.createElement('div');
+      body.textContent = String(text || '');
+      bubble.appendChild(label);
+      bubble.appendChild(body);
+      if (role !== 'user' && chatId) {
+        const report = document.createElement('button');
+        report.type = 'button';
+        report.className = 'btn btn-light btn-small';
+        report.style.marginTop = '9px';
+        report.textContent = 'Tandai untuk ditinjau guru';
+        report.addEventListener('click',function() {
+          report.disabled = true;
+          google.script.run
+            .withSuccessHandler(function(result) {
+              report.textContent = 'Sudah ditandai';
+              showMessage('geoBotMessage',result.message,'success');
+            })
+            .withFailureHandler(function(error) {
+              report.disabled = false;
+              showMessage('geoBotMessage',error.message || 'Gagal menandai jawaban.','error');
+            })
+            .reportGeoBotResponse(sessionToken,chatId);
+        });
+        bubble.appendChild(report);
+      }
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function loadGeoBotHistory() {
+      if (!sessionToken || !currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      google.script.run
+        .withSuccessHandler(function(items) {
+          const chat = $('geoBotChat');
+          chat.innerHTML = '';
+          if (!items || !items.length) {
+            appendGeoBotMessage('bot','Halo! Aku GeoBot. Apa yang ingin kamu pelajari hari ini?');
+            return;
+          }
+          items.forEach(function(item) {
+            appendGeoBotMessage('user',item.question);
+            appendGeoBotMessage('bot',item.answer,item.chatId);
+          });
+        })
+        .withFailureHandler(function(error) {
+          showMessage('geoBotMessage',error.message || 'Riwayat percakapan tidak dapat dimuat.','error');
+        })
+        .getGeoBotChatHistory(sessionToken);
+    }
+
+    function clearGeoBotView() {
+      $('geoBotChat').innerHTML = '';
+      appendGeoBotMessage('bot','Tampilan percakapan dibersihkan. Riwayat tetap tersimpan di database. Kamu dapat memuatnya kembali kapan saja.');
+    }
+
+    $('geoBotForm').addEventListener('submit',function(event) {
+      event.preventDefault();
+      sendGeoBotQuestion();
+    });
+
+    function sendGeoBotQuestion() {
+      if (geoBotBusy) return;
+      const question = $('geoBotQuestion').value.trim();
+      if (!question) return;
+      if (question.length > 1200) {
+        showMessage('geoBotMessage','Pertanyaan maksimal 1.200 karakter.','error');
+        return;
+      }
+      geoBotBusy = true;
+      $('geoBotSendButton').disabled = true;
+      $('geoBotSendButton').textContent = 'GeoBot berpikir...';
+      clearMessage('geoBotMessage');
+      appendGeoBotMessage('user',question);
+      $('geoBotQuestion').value = '';
+      const typing = document.createElement('div');
+      typing.id = 'geoBotTyping';
+      typing.className = 'geobot-typing';
+      typing.textContent = 'GeoBot sedang berpikir. Sebentar ya...';
+      $('geoBotChat').appendChild(typing);
+      $('geoBotChat').scrollTop = $('geoBotChat').scrollHeight;
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          const indicator = $('geoBotTyping');
+          if (indicator) indicator.remove();
+          appendGeoBotMessage('bot',result.answer,result.chatId);
+          geoBotBusy = false;
+          $('geoBotSendButton').disabled = false;
+          $('geoBotSendButton').textContent = 'Kirim';
+        })
+        .withFailureHandler(function(error) {
+          const indicator = $('geoBotTyping');
+          if (indicator) indicator.remove();
+          appendGeoBotMessage('bot','Maaf, pertanyaanmu belum dapat dijawab. ' + (error.message || 'Silakan coba kembali.'));
+          geoBotBusy = false;
+          $('geoBotSendButton').disabled = false;
+          $('geoBotSendButton').textContent = 'Kirim';
+        })
+        .sendGeoBotMessage(sessionToken,question,$('geoBotTopic').value);
+    }
+
+    function loadGeoBotTeacherLogs() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      const body = $('geoBotTeacherLogs');
+      if (!body) return;
+      body.innerHTML = '<tr><td colspan="7" class="empty">Memuat percakapan GeoBot...</td></tr>';
+      google.script.run
+        .withSuccessHandler(function(items) {
+          if (!items || !items.length) {
+            body.innerHTML = '<tr><td colspan="7" class="empty">Belum ada percakapan GeoBot.</td></tr>';
+            return;
+          }
+          body.innerHTML = items.map(function(item) {
+            const date = item.timestamp ? new Date(item.timestamp).toLocaleString('id-ID') : '—';
+            const note = item.teacherNote || '';
+            return '<tr>' +
+              '<td>' + escapeHtml(date) + '</td>' +
+              '<td>' + escapeHtml(item.displayName) + ' (' + escapeHtml(item.username) + ')</td>' +
+              '<td>' + escapeHtml(item.topic) + '</td>' +
+              '<td style="white-space:pre-wrap">' + escapeHtml(item.question) + '</td>' +
+              '<td style="white-space:pre-wrap;max-width:320px">' + escapeHtml(item.answer) + '</td>' +
+              '<td>' + (item.reported ? '<span class="inactive-label">Perlu ditinjau</span>' : '<span class="active-label">Normal</span>') + '</td>' +
+              '<td><button class="btn btn-light btn-small" data-chat-id="' + escapeHtml(item.chatId) + '" data-note="' + escapeHtml(note) + '">Catatan</button></td>' +
+              '</tr>';
+          }).join('');
+          body.querySelectorAll('button[data-chat-id]').forEach(function(button) {
+            button.addEventListener('click',function() {
+              const note = prompt('Catatan guru untuk percakapan ini:',this.dataset.note || '');
+              if (note === null) return;
+              google.script.run
+                .withSuccessHandler(function() { alert('Catatan guru tersimpan.'); loadGeoBotTeacherLogs(); })
+                .withFailureHandler(function(error) { alert(error.message || 'Catatan gagal disimpan.'); })
+                .saveGeoBotTeacherNote(sessionToken,this.dataset.chatId,note);
+            });
+          });
+        })
+        .withFailureHandler(function(error) {
+          body.innerHTML = '<tr><td colspan="7" class="empty">' + escapeHtml(error.message || 'Gagal memuat percakapan.') + '</td></tr>';
+        })
+        .getGeoBotTeacherLogs(sessionToken);
+    }
+
+
+    /* TAHAP 2.8 — REKOMENDASI INDIVIDUAL & REFLEKSI */
+    function loadLearningRecommendations() {
+      if (!sessionToken || !currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      $('recommendationPriority').textContent = 'Menyusun rekomendasi berdasarkan progres belajarmu...';
+      $('recommendationGrid').innerHTML = '';
+      google.script.run
+        .withSuccessHandler(r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8)
+        .withFailureHandler(function(error) {
+          $('recommendationPriority').textContent = error.message || 'Rekomendasi belum dapat dimuat.';
+        })
+        .getLearningRecommendations(sessionToken);
+    }
+
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(data) {
+      const priority = data && data.priority;
+      $('recommendationPriority').textContent = priority
+        ? 'Prioritas saat ini: ' + priority.subMateri + ' — ' + priority.title + '. ' + priority.advice
+        : 'Belum ada rekomendasi. Kerjakan asesmen diagnostik terlebih dahulu.';
+      const grid = $('recommendationGrid');
+      const items = data && data.recommendations ? data.recommendations : [];
+      grid.innerHTML = items.map(function(item) {
+        const stageLabels = {diagnostik:'Perlu diagnostik',dasar:'Penguatan dasar',penguatan:'Penguatan konsep',latihan:'Latihan penerapan',pengayaan:'Pengayaan'};
+        return '<article class="recommendation-card">' +
+          '<span class="rec-stage">' + escapeHtml(stageLabels[item.stage] || 'Rekomendasi') + '</span>' +
+          '<h4>' + escapeHtml(item.subMateri) + ' · ' + escapeHtml(item.title) + '</h4>' +
+          '<p>' + escapeHtml(item.advice) + '</p>' +
+          '<p>Diagnostik: ' + (item.nilaiDiagnostik == null ? 'Belum ada' : item.nilaiDiagnostik + '%') +
+          ' · Latihan: ' + (item.nilaiLatihan == null ? 'Belum ada' : item.nilaiLatihan + '%') +
+          ' · Level: ' + escapeHtml(item.level || '-') + '</p>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">' +
+          (item.materiId ? '<button type="button" class="btn btn-light btn-small" data-rec-material="' + escapeHtml(item.materiId) + '">Pelajari materi</button>' : '') +
+          '<button type="button" class="btn btn-primary btn-small" data-rec-geobot="' + escapeHtml(item.subMateri) + '" data-rec-prompt="' + escapeHtml(item.prompt) + '">Tanya GeoBot</button>' +
+          '</div></article>';
+      }).join('');
+      grid.querySelectorAll('[data-rec-material]').forEach(function(button) {
+        button.addEventListener('click',function() { openMaterial(this.dataset.recMaterial); });
+      });
+      grid.querySelectorAll('[data-rec-geobot]').forEach(function(button) {
+        button.addEventListener('click',function() {
+          $('geoBotTopic').value = this.dataset.recGeobot;
+          openGeoBot();
+          $('geoBotQuestion').value = this.dataset.recPrompt || '';
+          $('geoBotQuestion').focus();
+        });
+      });
+    }
+
+    $('studentReflectionForm').addEventListener('submit',function(event) {
+      event.preventDefault();
+      const payload = {
+        subMateri:$('reflectionTopic').value,
+        perasaanBelajar:$('reflectionFeeling').value,
+        halDipahami:$('reflectionUnderstood').value.trim(),
+        kesulitan:$('reflectionDifficulty').value.trim(),
+        strategiPerbaikan:$('reflectionStrategy').value.trim()
+      };
+      const button = $('submitReflectionButton');
+      button.disabled = true;
+      button.textContent = 'Menyimpan...';
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          button.textContent = 'Simpan Refleksi';
+          showMessage('studentReflectionMessage',result.message || 'Refleksi tersimpan.','success');
+          $('studentReflectionForm').reset();
+          loadStudentReflectionFeedback();
+          loadStudentGamification();
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          button.textContent = 'Simpan Refleksi';
+          showMessage('studentReflectionMessage',error.message || 'Refleksi gagal disimpan.','error');
+        })
+        .submitLearningReflection(sessionToken,payload);
+    });
+
+    function loadStudentReflectionFeedback() {
+      if (!sessionToken || !currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      const target = $('studentReflectionFeedback');
+      if (!target) return;
+      target.innerHTML = '<div class="reflection-note">Memuat refleksi...</div>';
+      google.script.run.withSuccessHandler(function(items) {
+        if (!items || !items.length) { target.innerHTML = '<div class="reflection-note">Kamu belum mengirim refleksi pembelajaran.</div>'; return; }
+        target.innerHTML = items.map(function(item) {
+          const date = item.timestamp ? new Date(item.timestamp).toLocaleString('id-ID') : '-';
+          return '<article class="feedback-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h4>'+escapeHtml(item.topic)+' · '+escapeHtml(date)+'</h4><span class="feedback-status '+(item.followUp?'done':'')+'">'+escapeHtml(item.status)+'</span></div>'+
+            '<p><strong>Yang saya pahami:</strong> '+escapeHtml(item.understood)+'</p><p><strong>Kesulitan:</strong> '+escapeHtml(item.difficulty)+'</p><p><strong>Rencana perbaikan:</strong> '+escapeHtml(item.strategy)+'</p>'+
+            (item.followUp ? '<div class="reflection-note"><strong>💬 Tanggapan guru</strong><p>'+escapeHtml(item.followUp)+'</p></div>' : '<p class="muted">Guru belum memberikan tanggapan. Silakan periksa kembali nanti.</p>')+'</article>';
+        }).join('');
+      }).withFailureHandler(function(error) { target.innerHTML = '<div class="message error">'+escapeHtml(error.message || 'Umpan balik belum dapat dimuat.')+'</div>'; }).getStudentReflectionFeedback(sessionToken);
+    }
+
+    function loadStudentGamification() {
+      if (!sessionToken || !currentUser || TEACHER_ROLES.includes(currentUser.role)) return;
+      const target = $('studentGamificationContent');
+      if (!target) return;
+      target.textContent = 'Menghitung pencapaianmu...';
+      google.script.run.withSuccessHandler(function(data) {
+        const pct = data.nextMilestone ? Math.min(100,Math.round(data.points/data.nextMilestone*100)) : 100;
+        const badges = data.badges || [];
+        target.innerHTML = '<div class="gamification-summary"><div class="game-stat">Total poin<strong>'+data.points+' ⭐</strong></div><div class="game-stat">Level<strong>'+escapeHtml(data.level)+'</strong></div><div class="game-stat">Lencana<strong>'+badges.length+' 🏅</strong></div></div>'+
+          '<div><strong>Target berikutnya: '+data.nextMilestone+' poin</strong><div class="game-progress"><span style="width:'+pct+'%"></span></div><small class="muted">'+data.pointsToNext+' poin lagi untuk mencapai target berikutnya.</small></div>'+
+          '<h4 style="margin:16px 0 8px">Lencana yang diperoleh</h4>'+
+          (badges.length ? '<div class="badge-grid">'+badges.map(b=>'<div class="game-badge"><div class="badge-icon">'+b.icon+'</div><strong>'+escapeHtml(b.name)+'</strong><small>'+escapeHtml(b.description)+'</small></div>').join('')+'</div>' : '<div class="reflection-note">Belum ada lencana. Selesaikan asesmen, latihan, atau refleksi untuk mulai mengumpulkannya.</div>')+
+          '<p class="muted" style="margin-top:12px;font-size:12px">Poin dihitung dari aktivitas yang tercatat: asesmen diagnostik, jawaban latihan benar, dan refleksi yang dikirim. Memuat ulang halaman tidak menambah poin.</p>';
+      }).withFailureHandler(function(error) { target.textContent = error.message || 'Pencapaian belum dapat dimuat.'; }).getStudentGamification(sessionToken);
+    }
+
+    function loadTeacherReflections() {
+      if (!sessionToken || !currentUser || !TEACHER_ROLES.includes(currentUser.role)) return;
+      const body = $('teacherReflectionRows');
+      if (!body) return;
+      body.innerHTML = '<tr><td colspan="8" class="empty">Memuat refleksi...</td></tr>';
+      google.script.run
+        .withSuccessHandler(function(items) {
+          if (!items || !items.length) {
+            body.innerHTML = '<tr><td colspan="8" class="empty">Belum ada refleksi murid.</td></tr>';
+            return;
+          }
+          body.innerHTML = items.map(function(item) {
+            const date = item.timestamp ? new Date(item.timestamp).toLocaleString('id-ID') : '-';
+            return '<tr>' +
+              '<td>' + escapeHtml(date) + '</td>' +
+              '<td>' + escapeHtml(item.displayName) + '<br><small>' + escapeHtml(item.username) + '</small></td>' +
+              '<td>' + escapeHtml(item.topic) + '</td>' +
+              '<td>' + escapeHtml(item.understood) + '</td>' +
+              '<td>' + escapeHtml(item.difficulty) + '</td>' +
+              '<td>' + escapeHtml(item.strategy) + '</td>' +
+              '<td>' + escapeHtml(item.feeling) + '</td>' +
+              '<td><button type="button" class="btn btn-light btn-small" data-reflection-id="' + escapeHtml(item.reflectionId) + '" data-follow-up="' + escapeHtml(item.followUp) + '">' + (item.followUp ? 'Ubah catatan' : 'Tambah catatan') + '</button>' +
+              (item.followUp ? '<p>' + escapeHtml(item.followUp) + '</p>' : '') + '</td>' +
+              '</tr>';
+          }).join('');
+          body.querySelectorAll('[data-reflection-id]').forEach(function(button) {
+            button.addEventListener('click',function() {
+              const note = prompt('Tindak lanjut guru untuk refleksi ini:',this.dataset.followUp || '');
+              if (note === null) return;
+              google.script.run
+                .withSuccessHandler(function() { alert('Tindak lanjut tersimpan.'); loadTeacherReflections(); })
+                .withFailureHandler(function(error) { alert(error.message || 'Tindak lanjut gagal disimpan.'); })
+                .saveTeacherReflectionFollowUp(sessionToken,this.dataset.reflectionId,note);
+            });
+          });
+        })
+        .withFailureHandler(function(error) {
+          body.innerHTML = '<tr><td colspan="8" class="empty">' + escapeHtml(error.message || 'Refleksi gagal dimuat.') + '</td></tr>';
+        })
+        .getTeacherReflectionLogs(sessionToken);
+    }
+
+
+    /* TAHAP 2.5 — ASESMEN DIAGNOSTIK & ADAPTIVE LEARNING */
+    let assessmentStartedAt = 0;
+    let activeAssessment = null;
+
+    function assessmentMessage(message,type) {
+      showMessage('assessmentMessage',message,type || 'success');
+    }
+
+    function loadAssessmentOverview() {
+      $('diagnosticStatus').textContent = 'Memuat...';
+      google.script.run
+        .withSuccessHandler(function(data) {
+          renderAssessmentOverview(data);
+        })
+        .withFailureHandler(function(error) {
+          $('diagnosticStatus').textContent = 'Belum tersedia';
+          $('assessmentOverviewText').textContent = error.message || 'Informasi asesmen belum dapat dimuat.';
+          $('startDiagnosticButton').disabled = true;
+        })
+        .getAssessmentOverview(sessionToken);
+    }
+
+    function renderAssessmentOverview(data) {
+      const status = $('diagnosticStatus');
+      const topics = $('assessmentTopics');
+      topics.innerHTML = '';
+      $('assessmentWorkspace').classList.add('hidden');
+      $('assessmentMessage').className = 'message';
+      if (!data.diagnosticAvailable) {
+        status.textContent = 'Soal belum tersedia';
+        $('assessmentOverviewText').textContent = 'Guru belum menambahkan soal diagnostik aktif. Silakan hubungi guru.';
+        $('startDiagnosticButton').disabled = true;
+        $('startPracticeButton').classList.add('hidden');
+        return;
+      }
+      $('startDiagnosticButton').disabled = false;
+      if (!data.diagnosticDone) {
+        status.textContent = 'Belum dikerjakan';
+        $('assessmentOverviewText').textContent = 'Kerjakan ' + data.diagnosticCount + ' soal diagnostik terlebih dahulu. Hasilnya digunakan untuk menentukan tingkat awal pada setiap submateri.';
+        $('startDiagnosticButton').classList.remove('hidden');
+        $('startDiagnosticButton').textContent = 'Mulai Asesmen Diagnostik';
+        $('startPracticeButton').classList.add('hidden');
+      } else {
+        status.textContent = 'Diagnostik selesai';
+        $('assessmentOverviewText').textContent = 'Asesmen diagnostik selesai. Nilai keseluruhan: ' + data.diagnosticScore + '%. Kamu dapat melanjutkan latihan adaptif.';
+        $('startDiagnosticButton').classList.add('hidden');
+        $('startPracticeButton').classList.remove('hidden');
+      }
+      (data.topics || []).forEach(function(topic) {
+        const score = Math.max(0,Math.min(100,Number(topic.nilaiDiagnostik || 0)));
+        const card = document.createElement('div');
+        card.className = 'topic-progress-card';
+        card.innerHTML = '<strong>' + escapeHtml(topic.subMateri) + '</strong>' +
+          '<div class="muted" style="margin-top:5px">Diagnostik: ' + score + '% · Level: ' + escapeHtml(topic.levelSaatIni || topic.levelAwal) + '</div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + score + '%"></div></div>' +
+          '<div class="muted" style="margin-top:7px">Latihan terakhir: ' + (topic.nilaiLatihanTerakhir == null ? 'Belum ada' : topic.nilaiLatihanTerakhir + '%') + ' · ' + escapeHtml(topic.statusKetuntasan || 'Belum Tuntas') + '</div>';
+        topics.appendChild(card);
+      });
+    }
+
+    function startDiagnostic() {
+      $('startDiagnosticButton').disabled = true;
+      $('startDiagnosticButton').textContent = 'Memuat soal...';
+      google.script.run
+        .withSuccessHandler(function(data) {
+          $('startDiagnosticButton').disabled = false;
+          $('startDiagnosticButton').textContent = 'Mulai Asesmen Diagnostik';
+          if (data.completed) { renderAssessmentOverview(data.overview); return; }
+          activeAssessment = {type:'diagnostic',questions:data.questions,sessionId:null};
+          assessmentStartedAt = Date.now();
+          r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('diagnostic',data.questions,'Asesmen Diagnostik','Kirim Jawaban Diagnostik');
+        })
+        .withFailureHandler(function(error) {
+          $('startDiagnosticButton').disabled = false;
+          $('startDiagnosticButton').textContent = 'Mulai Asesmen Diagnostik';
+          assessmentMessage(error.message || 'Soal diagnostik gagal dimuat.','error');
+        })
+        .getDiagnosticQuestions(sessionToken);
+    }
+
+    function startAdaptivePractice() {
+      $('startPracticeButton').disabled = true;
+      $('startPracticeButton').textContent = 'Menyiapkan latihan...';
+      google.script.run
+        .withSuccessHandler(function(data) {
+          $('startPracticeButton').disabled = false;
+          $('startPracticeButton').textContent = 'Mulai Latihan Adaptif';
+          activeAssessment = {type:'practice',questions:data.questions,sessionId:data.sessionId,topic:data.subMateri,level:data.level};
+          assessmentStartedAt = Date.now();
+          r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8('practice',data.questions,'Latihan Adaptif — ' + data.subMateri,'Kirim Hasil Latihan',data.level);
+        })
+        .withFailureHandler(function(error) {
+          $('startPracticeButton').disabled = false;
+          $('startPracticeButton').textContent = 'Mulai Latihan Adaptif';
+          assessmentMessage(error.message || 'Latihan adaptif gagal dimuat.','error');
+        })
+        .getAdaptivePractice(sessionToken);
+    }
+
+    function r9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8(type,questions,title,submitLabel,level) {
+      const workspace = $('assessmentWorkspace');
+      workspace.classList.remove('hidden');
+      let html = '<div class="panel-header"><div><h3>' + escapeHtml(title) + '</h3><div class="muted">' + questions.length + ' soal' + (level ? ' · Level ' + escapeHtml(level) : '') + '</div></div></div>';
+      html += '<form id="assessmentForm">';
+      questions.forEach(function(q,index) {
+        html += '<div class="assessment-question"><p>' + (index+1) + '. ' + escapeHtml(q.pertanyaan) + '</p>';
+        ['A','B','C','D'].forEach(function(letter) {
+          const text = q['opsi' + letter];
+          html += '<label class="answer-option"><input type="radio" name="q_' + escapeHtml(q.id) + '" value="' + letter + '" required><span><strong>' + letter + '.</strong> ' + escapeHtml(text) + '</span></label>';
+        });
+        html += '</div>';
+      });
+      html += '<button type="submit" class="btn btn-primary" id="submitAssessmentButton">' + escapeHtml(submitLabel) + '</button> ';
+      html += '<button type="button" class="btn btn-light" onclick="cancelAssessment()">Batal</button>';
+      html += '</form>';
+      workspace.innerHTML = html;
+      workspace.scrollIntoView({behavior:'smooth',block:'start'});
+      $('assessmentForm').addEventListener('submit',submitAssessmentForm);
+    }
+
+    function cancelAssessment() {
+      activeAssessment = null;
+      $('assessmentWorkspace').classList.add('hidden');
+      loadAssessmentOverview();
+    }
+
+    function submitAssessmentForm(event) {
+      event.preventDefault();
+      if (!activeAssessment) return;
+      const form = event.currentTarget;
+      const answers = activeAssessment.questions.map(function(q) {
+        const selected = form.querySelector('input[name="q_' + q.id + '"]:checked');
+        return {soalId:q.id,jawaban:selected ? selected.value : ''};
+      });
+      if (answers.some(a => !a.jawaban)) {
+        assessmentMessage('Semua soal harus dijawab terlebih dahulu.','error');
+        return;
+      }
+      const button = $('submitAssessmentButton');
+      button.disabled = true;
+      button.textContent = 'Menyimpan jawaban...';
+      const elapsed = Math.round((Date.now()-assessmentStartedAt)/1000);
+      if (activeAssessment.type === 'diagnostic') {
+        google.script.run
+          .withSuccessHandler(function(result) {
+            activeAssessment = null;
+            showAssessmentResult(result,'diagnostic');
+          })
+          .withFailureHandler(function(error) {
+            button.disabled = false;
+            button.textContent = 'Kirim Jawaban Diagnostik';
+            assessmentMessage(error.message || 'Jawaban gagal disimpan.','error');
+          })
+          .submitDiagnostic(sessionToken,answers,elapsed);
+      } else {
+        google.script.run
+          .withSuccessHandler(function(result) {
+            activeAssessment = null;
+            showAssessmentResult(result,'practice');
+          })
+          .withFailureHandler(function(error) {
+            button.disabled = false;
+            button.textContent = 'Kirim Hasil Latihan';
+            assessmentMessage(error.message || 'Hasil latihan gagal disimpan.','error');
+          })
+          .submitAdaptivePractice(sessionToken,activeAssessment.sessionId,answers,elapsed);
+      }
+    }
+
+    function showAssessmentResult(result,type) {
+      const workspace = $('assessmentWorkspace');
+      workspace.classList.remove('hidden');
+      let html = '<div class="assessment-result"><h3>' + (type === 'diagnostic' ? 'Hasil Asesmen Diagnostik' : 'Hasil Latihan Adaptif') + '</h3>';
+      html += '<div style="font-size:28px;font-weight:bold;color:#1768aa">' + result.score + '%</div>';
+      html += '<div>Jawaban benar: ' + result.correct + ' dari ' + result.total + ' soal.</div>';
+      if (type === 'practice') {
+        html += '<p>' + escapeHtml(result.feedback) + '</p>';
+        html += '<p>Level sebelumnya: <strong>' + escapeHtml(result.previousLevel) + '</strong> → Level saat ini: <strong>' + escapeHtml(result.currentLevel) + '</strong></p>';
+        html += '<p>Status: <strong>' + escapeHtml(result.status) + '</strong></p>';
+      } else {
+        html += '<p>Hasil ini menjadi dasar rekomendasi belajar pada setiap submateri.</p>';
+      }
+      html += '</div><button type="button" class="btn btn-primary" style="margin-top:12px" onclick="finishAssessmentResult()">Lihat Progres</button>';
+      workspace.innerHTML = html;
+      renderAssessmentOverview(result.overview);
+      loadLearningRecommendations();
+      workspace.classList.remove('hidden');
+      workspace.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    function finishAssessmentResult() {
+      $('assessmentWorkspace').classList.add('hidden');
+      loadAssessmentOverview();
+    }
+
+
+    /* MULAI APLIKASI */
+    window.addEventListener('load',restoreSession);
+  </script>
+</body>
+</html>
